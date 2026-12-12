@@ -1,0 +1,4 @@
+test,feature,statistic,p_value,effect_size,effect_size_type,adjusted_p_value
+Kruskal-Wallis,Specification length,4998.005021515618,0.0,0.17521265089259036,Epsilon squared,0.0
+Chi-square,has_requirements,18049.658367748587,0.0,0.7960383751938289,Cramer's V,0.0
+Chi-square,has_acceptance_criteria,7333.888999974632,0.0,0.5074189446546306,Cramer's V,0.0
