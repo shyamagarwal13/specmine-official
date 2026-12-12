@@ -1,0 +1,1456 @@
+sample_id,file_url_sha16,repo_name,file_path,spec_tool,content,manual_requirements,manual_acceptance_criteria,notes,has_requirements,has_acceptance_criteria
+4,dac3799b72e78117,metorial/metorial,integrations/pendo/docs/SPEC.md,docs_embedded,"# Slates Specification for Pendo
+
+## Overview
+
+Pendo is a product analytics and in-app guidance platform. This integration uses
+the Pendo Engage API for product analytics resources, metadata, segments,
+reports, aggregation queries, and bulk deletion status. It also supports the
+server-side Track Event endpoint when the auth profile includes the app-specific
+Track Event shared secret.
+
+The practical control surface intentionally focuses on high-value Engage API
+workflows:
+
+- Visitor and account lookup plus custom metadata updates.
+- Guide, page, feature, track type, report, and segment discovery.
+- Individual guide, page, feature, and track type lookup.
+- Public visitor/account report retrieval, with CSV returned as a Slate
+  attachment.
+- API-created segment creation, update, deletion, visitor patching, and visitor
+  export.
+- Aggregation queries for analytics use cases.
+- Bulk deletion submission and status checks.
+- Integration key verification.
+- Server-side Track Event creation.
+
+The classic Feedback API, Data Sync credential rotation, Listen feedback
+management, and Conversations/agentic events are not exposed here because they
+are separate products, admin-only capabilities, or lower-value for the common
+Slate agent workflows covered by this integration.
+
+## Authentication
+
+Pendo Engage API requests use an integration key in the
+`x-pendo-integration-key` header. Integration keys are created in Pendo under
+Settings > Integrations > Integration Keys and can optionally have write access.
+
+Server-side Track Events use a separate app-specific Track Event shared secret.
+The shared secret is different from the Engage integration key and is available
+from the app details page in Pendo. This integration stores it as an optional
+auth output so normal Engage API tools can still run without it.
+
+## Regions
+
+The Engage API base URL follows the Pendo tenant region:
+
+- US: `https://app.pendo.io/api/v1`
+- EU: `https://app.eu.pendo.io/api/v1`
+- US1: `https://us1.app.pendo.io/api/v1`
+- Japan: `https://app.jpn.pendo.io/api/v1`
+- Australia: `https://app.au.pendo.io/api/v1`
+
+Track Events use matching data domains:
+
+- US: `https://data.pendo.io/data/track`
+- EU: `https://data.eu.pendo.io/data/track`
+- US1: `https://us1.data.pendo.io/data/track`
+- Japan: `https://data.jpn.pendo.io/data/track`
+- Australia: `https://data.au.pendo.io/data/track`
+
+## API Notes
+
+- Page, feature, guide, and track type single-object lookups use query
+  parameters such as `/page?id=pageId`, `/feature?id=featureId`,
+  `/guide?id=guideId`, and `/tracktype?id=trackTypeId`.
+- Page, feature, guide, and track type list endpoints support multi-app filters
+  with either `appId` or `expand=*`; tools reject both together.
+- Pendo's segment upload API creates API-managed segments from visitor IDs at
+  `/segment/upload`. Account IDs are not accepted by that endpoint.
+- Segment visitor export is asynchronous: start the export, poll status, then
+  retrieve CSV results. CSV results are returned through a Slate attachment.
+- Metadata bulk updates use `/metadata/:kind/custom/value?create=true` with the
+  documented array body shape.
+- Aggregation pipelines must begin with a `source` step.
+
+## Events
+
+Pendo webhooks can notify Slate about events such as guide display, track event
+received, NPS survey displayed/submitted, poll displayed/submitted, visitor
+created, account created, and visitor email unsubscribe. Webhooks are configured
+in Pendo under Settings > Integrations > Webhooks.
+",1,1,User annotated selected excerpts; full-file review not confirmed.,0,0
+5,c95ccbc4a5a4ed00,nexu-io/open-design,docs/spec.md,docs_embedded,"# Open Design — Product Spec
+
+**Status:** Draft v0.1 · 2026-04-24
+**Scope:** Product definition, scenarios, non-goals, high-level modules, and positioning against both [Anthropic's Claude Design][cd] and the existing open-source alternative ([Open CoDesign][ocod]).
+
+[cd]: https://x.com/claudeai/status/2045156267690213649
+[ocod]: https://github.com/OpenCoworkAI/open-codesign
+[guizang]: https://github.com/op7418/guizang-ppt-skill
+[multica]: https://github.com/multica-ai/multica
+[ccsw]: https://github.com/farion1231/cc-switch
+[acd]: https://github.com/VoltAgent/awesome-claude-design
+[piai]: https://github.com/badlogic/pi-mono/tree/main/packages/ai
+
+Other docs:
+- Architecture → [`architecture.md`](architecture.md)
+- Skills protocol → [`skills-protocol.md`](skills-protocol.md)
+- Agent adapters → [`agent-adapters.md`](agent-adapters.md)
+- Modes → [`modes.md`](modes.md)
+- Automations self-evolution → [`../specs/current/automation-self-evolution.md`](../specs/current/automation-self-evolution.md)
+- Run reliability optimization plan → [`../specs/current/run-reliability-optimization-plan.md`](../specs/current/run-reliability-optimization-plan.md)
+- References & credits → [`references.md`](references.md)
+- Roadmap → [`roadmap.md`](roadmap.md)
+
+---
+
+## 1. Product in one sentence
+
+> **A web app that turns natural-language briefs into editable, previewable design artifacts (prototypes, decks, templates, design systems) by orchestrating the code agent already installed on the user's machine.**
+
+## 2. Core bets (and why they're different)
+
+| # | Bet | [Anthropic Claude Design][cd] | [Open CoDesign][ocod] | OD |
+|---|---|---|---|---|
+| 1 | Where the product runs | claude.ai only | Local Electron app | **Next.js web app + local daemon + desktop loop** — `pnpm tools-dev`, Vercel web deploy |
+| 2 | Who owns the agent loop | Anthropic, closed | [Open CoDesign][ocod] itself, via [`pi-ai`][piai] | **The user's existing code agent CLI** (Claude Code, Codex, Devin for Terminal, Cursor Agent, Gemini CLI, OpenCode, OpenClaw); direct Anthropic API as fallback |
+| 3 | What ""design skills"" are | Proprietary internal tools | TypeScript modules baked into the app | **File-based skills** that follow Claude Code's `SKILL.md` spec — forkable, versionable, shareable, installable by symlink |
+| 4 | How design systems are authored | Implicit in prompt | N/A | **`DESIGN.md` files** following the [awesome-claude-design][acd] 9-section schema |
+| 5 | Extension point | Anthropic only | Custom PRs | **Drop a folder into `skills/`** — composable by third parties |
+
+The differentiation is not ""yet another design generator."" It is **an integration shell that refuses to own the agent, the model, or the skill catalog** — all three are external and pluggable.
+
+## 3. Target users
+
+- **Indie devs / designers** who already pay for one coding agent and don't want a second subscription or a second model router just to get design output.
+- **Design system maintainers** who want to codify their system as a `DESIGN.md` and have every skill respect it automatically.
+- **Skill authors** who want to publish a design skill (e.g. ""SaaS marketing page with glassmorphism"") and have it run inside any compatible agent without porting.
+- **Teams self-hosting AI tooling** who need a web deployment, not an Electron binary, and who need to keep keys in their own infra.
+
+## 4. User scenarios
+
+### S1 — ""Give me a prototype""
+User opens the web app, types *""Airbnb-style search page, use our internal design system""*, OD picks the `prototype-skill`, resolves the user's `DESIGN.md`, dispatches to Claude Code with both files plus the brief, streams tool calls into the UI, and renders the resulting HTML in an iframe preview. User clicks an element, drops a comment, the agent rewrites just that region.
+
+### S2 — ""Make me a deck""
+User says *""8-slide magazine-style pitch deck for my seed round""*. OD routes to `deck-skill` (a fork of [`guizang-ppt-skill`][guizang]). Output is a single-file HTML deck; preview is the deck itself with arrow-key navigation; export is PDF/PPTX.
+
+### S3 — ""Start from a template""
+User picks ""SaaS landing — Stripe-ish"" from a gallery. Template is a pre-filled artifact bundle plus a `DESIGN.md` reference. Agent only fills content; structure is already there. This is the fastest mode — useful for users who don't want to prompt at all.
+
+### S4 — ""Set up our design system""
+User uploads a screenshot, brand guide PDF, or Figma link. OD runs `design-system-skill` which produces a `DESIGN.md` following the 9-section format. That file is then referenced by every subsequent generation — prototypes, decks, templates all pick up the tokens.
+
+### S5 — ""Let the design agent evolve""
+User connects sources such as GitHub, Notion, Drive, Slack, or a local folder, then picks an Automation template like ""Ingest into memory tree,"" ""Extract design system,"" or ""Crystallize this run into a skill."" OD canonicalizes the source, optionally compresses it, proposes memory / skill / design-system changes, and only applies them after the configured review policy. Future agent runs consume those accepted nodes automatically.
+
+The first four scenarios map 1:1 to the four modes in [`modes.md`](modes.md).
+The fifth is the cross-product loop described in [`automation-self-evolution.md`](../specs/current/automation-self-evolution.md).
+
+## 5. High-level modules
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│                        Web App (Next.js)                         │
+│  chat · artifact tree · iframe preview · comment mode · exports  │
+└────────────┬─────────────────────────────────┬───────────────────┘
+             │ HTTP + SSE (/api/chat)          │ HTTPS (BYOK direct)
+┌────────────▼──────────────────┐     ┌────────▼─────────────────┐
+│   Local Daemon (od daemon)   │     │   Anthropic Messages API │
+│   · agent detection           │     │   (fallback when no CLI) │
+│   · skill registry            │     └──────────────────────────┘
+│   · artifact store            │
+│   · design-system resolver    │
+└────────────┬──────────────────┘
+             │ spawn / stdio / SDK
+┌────────────▼──────────────────────────────────────────────────┐
+│  Code Agent CLIs on user's machine (one or more of):          │
+│  Claude Code · Codex · Cursor Agent · Gemini CLI · OpenCode   │
+└───────────────────────────────────────────────────────────────┘
+```
+
+Module responsibilities:
+
+- **Web app** — chat UI, artifact tree, sandboxed iframe preview, comment mode, slider controls, export UI. Stateless; all state lives in the daemon or in the browser's IndexedDB for cloud deploys.
+- **Daemon** — long-running local process. Detects agents, registers skills, manages artifacts on disk, resolves the active design system, and brokers REST/SSE requests.
+- **Agent adapters** — one adapter per supported CLI; see [`agent-adapters.md`](agent-adapters.md).
+- **Skill registry** — scans `~/.claude/skills/`, `./skills/`, and `./.claude/skills/`; merges and exposes a typed catalog.
+- **Artifact store** — daemon-managed storage for generated files, version snapshots, and per-artifact metadata. Current data-path rules are not specified in this draft; contributors must read root `AGENTS.md` → **Daemon data directory contract** before documenting or changing storage paths.
+- **Design-system resolver** — loads the active `DESIGN.md`, injects it as skill context.
+- **Automations** — templates that orchestrate schedules, connectors, ingestion, memory updates, skill crystallization, design-system extraction, token compression, and review gates; source packets enter through the Automations page, `/api/automation-ingestions`, and `od automation source`, while evolution proposals are reviewable through `/api/automation-proposals` and `od automation proposal`.
+- **Memory / evolution store** — editable Markdown-backed memory tree exposed through Settings, `/api/memory/tree`, and `od memory tree`; accepted tree nodes feed future daemon and BYOK/API-mode agent prompts, and accepted proposals can write reviewed memory, skill, and design-system drafts into user-owned runtime roots.
+- **Preview renderer** — sandboxed iframe with vendored React + Babel for JSX artifacts; plain iframe for HTML; PDF via the daemon's headless Chrome.
+- **Export pipeline** — HTML (inlined), PDF, PPTX, ZIP, Markdown.
+
+## 6. Non-goals
+
+- **We do not ship a model router.** If the user's agent supports 20 providers, great. If it only supports Anthropic, that's the ceiling. We don't layer our own provider abstraction on top of someone else's.
+- **We do not ship a desktop app.** No Electron, no Tauri. The ""local"" story is a Next.js dev server + a Node daemon. If someone wants a tray icon, that's [`cc-switch`][ccsw]'s job, not ours.
+- **We do not reinvent the agent loop.** No custom tool-use harness, no bespoke context-manager. Everything goes through the detected agent's native loop.
+- **We do not maintain a skill marketplace in v1.** Skills are git URLs and local folders. A browsable UI is v2.
+- **We do not try to compete with Figma.** Output is code (HTML/JSX) and content (`DESIGN.md`, Markdown, PPTX), not editable vector canvases.
+- **We do not implement auth / billing / orgs in MVP.** Single-user, single-machine. Multi-user is post-v1 and optional.
+
+## 7. Why not just extend [Open CoDesign][ocod]?
+
+We seriously considered it. The concrete blockers:
+
+1. **It's Electron.** Porting to a web architecture requires ripping out ~40% of the code and rewriting the renderer/main IPC layer. At that point it's a rewrite.
+2. **It owns the agent loop.** [`pi-ai`][piai] is a perfectly fine provider abstraction, but it means every skill is written against `pi-ai`'s tool-use format — not against whatever Claude Code, Codex, or Cursor Agent natively speak. We can't reuse existing skills, and existing skills can't reuse us.
+3. **Skill format is proprietary.** Its 12 skills are TypeScript modules compiled into the app. A user cannot drop [`guizang-ppt-skill`][guizang] in and have it work; there's no `SKILL.md` loader.
+4. **No design system abstraction.** Design tokens live in prompts, not in a versioned file that can be shared across projects.
+
+We keep the good parts: comment mode, slider-emitted parameters, multi-frame preview, single-file HTML export, sandboxed iframe rendering. These are all UI ideas that are orthogonal to the agent layer and we'll absolutely borrow them. See [`references.md`](references.md) for the explicit borrow list.
+
+## 8. Positioning against Anthropic's [Claude Design][cd]
+
+We are **not** trying to out-feature [Claude Design][cd]. Claude Design has Anthropic's model team, internal tooling, and a rendering pipeline we can't match. What we offer instead:
+
+- **Self-hostable.** Run on your laptop, your Vercel, your k8s. Secrets never leave.
+- **BYO-agent.** If you're already paying for Cursor, that's your agent. If you've standardized on Codex inside your company, use Codex. No mandatory Anthropic subscription.
+- **Skills as files.** Version them in git. Fork them. Ship them to teammates as a repo. Run your team's branded deck skill without rebuilding a product.
+- **Design systems as files.** A `DESIGN.md` is an artifact you can review in a PR. Claude Design's ""design system"" lives in an ephemeral chat.
+
+In short: Claude Design is a product; OD is a **substrate**.
+
+## 9. Success criteria for v1
+
+- One developer can `git clone && corepack enable && pnpm install && pnpm tools-dev run web`, point at their Claude Code install, and produce a prototype in under 5 minutes.
+- A third party can author a skill in a separate git repo, publish it, and have a user install it by running `od skill add <git-url>` without touching OD's source.
+- A design system author can write a `DESIGN.md`, point OD at it, and have the style propagate across prototype / deck / template outputs.
+- Deploying to Vercel with a local daemon works end-to-end (the daemon is reachable via localhost tunnel or a user-provided URL).
+- Swapping the underlying agent from Claude Code to Codex requires zero skill changes.
+
+## 10. Open questions (to resolve before coding)
+
+- **Daemon ↔ Vercel bridge.** Do we ship a reverse-tunnel helper (like `cloudflared`), require the user to set one up, or punt to ""run locally for now""? My current lean: punt for MVP, helper in v1.
+- **Artifact versioning.** Git, or SQLite, or both? [Open CoDesign][ocod] uses SQLite; that's easier but less reviewable. This draft does not define the current daemon data path; root `AGENTS.md` → **Daemon data directory contract** is the mandatory source of truth.
+- **Comment mode on non-Claude-Code agents.** Claude Code supports surgical edits via its tool loop. Codex and Gemini CLI are less graceful. Do we degrade to ""regenerate whole file"" for weaker agents? Lean: yes, document clearly in the adapter table.
+- **Skill trust model.** Skills can shell out via the agent. We should at minimum warn on install, and probably sandbox the agent's cwd to the project directory. Claude Code's permission mode handles this for us if we use it; Codex is looser. Needs a per-adapter note.
+
+These go on the roadmap as Phase 0 discovery items.
+",1,1,User reviewed full specification and confirmed these labels.,0,0
+7,e11bd2d7412b562b,facebook/openzl,src/openzl/codecs/sparse_num/spec.md,adhoc_other,"## Sparse Num Decoder Specification
+
+### Inputs
+
+The decoder for the `sparse_num` transform takes two numeric streams as input:
+
+1. `distances` -- dominant-symbol run lengths.
+2. `values` -- literal values.
+
+The `values` stream element width determines the output element width. It must be
+1, 2, 4, or 8 bytes. The dominant symbol and all literal values use this element
+width.
+
+Literal values may be equal to the dominant symbol. This is valid and
+unambiguous because each distance is interpreted relative to the next literal
+value, not relative to the next non-dominant value.
+
+The `distances` stream element width determines the maximum representable
+dominant-symbol run. It must be 1, 2, or 4 bytes. Distance values are interpreted
+as unsigned integers in the stream's element width. The decoder accepts any
+supported distance width, even when a narrower width would be sufficient to
+represent all distances.
+
+The number of distance elements must be equal to the number of literal value
+elements, or exactly one greater than the number of literal value elements. No
+other count relationship is valid.
+
+### Codec Header
+
+The codec header selects the dominant symbol.
+
+- If the codec header is empty, the dominant symbol is numeric value 0. The
+  `values` stream contains only literal values.
+- If the codec header is non-empty, its bytes are the dominant symbol encoded in
+  little-endian byte order. The header size must be no greater than the `values`
+  stream element width. Any missing high bytes are implicit zero. The `values`
+  stream contains only literal values.
+
+For example, dominant symbol `1` is encoded as `01`, dominant symbol `256` is
+encoded as `00 01`, and dominant symbol `0x123456` is encoded as `56 34 12`.
+
+### Decoding Algorithm
+
+Each distance is the number of dominant-symbol elements before a boundary. A
+boundary is either the next literal value or the end of the reconstructed stream.
+
+Let `numLiterals` be the number of elements in `values`, and `numDistances` be
+the number of elements in `distances`.
+
+- If `numDistances == numLiterals`, the reconstructed stream ends with the last
+  literal value.
+- If `numDistances == numLiterals + 1`, the final distance is the
+  dominant-symbol run to the end of the reconstructed stream. A final distance of
+  zero is valid and means the stream ends immediately after the last literal
+  value.
+
+The decoder computes the number of output elements as:
+
+```
+sum(distances) + numLiterals
+```
+
+The decoder then produces output as follows:
+
+1. Decode the dominant symbol from the codec header.
+2. For each literal index `i` in `[0, numLiterals)`:
+   1. Emit `distances[i]` copies of the dominant symbol.
+   2. Emit `values[i]`.
+3. If `numDistances == numLiterals + 1`, emit `distances[numLiterals]` copies of
+   the dominant symbol.
+
+The output size computation must be checked for integer overflow before
+allocating the output stream. Decoding must fail if the distance/value count
+relationship is invalid, if the codec header is larger than the value element
+width, if any stream has an unsupported element width, or if the computed output
+size cannot be represented.
+
+### Encoder Guidance
+
+This specification defines decoder behavior. Encoders are expected to choose an
+efficient, canonical representation, but the decoder must accept less efficient
+representations when they are unambiguous and otherwise valid.
+
+Encoders should use the narrowest distance width that can represent all emitted
+distances. Decoders must still accept any supported distance width.
+
+Encoders should normally omit literals equal to the dominant symbol and represent
+dominant-symbol values through distances. Encoders may still emit literals equal
+to the dominant symbol when doing so is useful, for example to split an otherwise
+unrepresentable dominant-symbol run while keeping distances limited to 32 bits.
+
+Encoders should use the shorter representation when the input ends with a
+literal value, omitting the final zero-length distance. Decoders must still
+accept `numDistances == numLiterals + 1` with a final zero distance.
+
+Encoders should use the canonical dominant-symbol header:
+
+- If the dominant symbol is 0, use an empty codec header.
+- Otherwise, encode the dominant symbol in little-endian byte order, using the
+  shortest non-empty byte sequence that represents it. The `values` stream
+  contains only literal values.
+
+Decoders must still accept unambiguous non-canonical representations, such as a
+non-empty codec header with trailing zero bytes.
+
+- Empty input is encoded as no distances and no literal values.
+- An all-dominant-symbol input of length `N > 0` is encoded as one distance with
+  value `N` and no literal values, when `N` fits in the selected distance width.
+- Longer dominant-symbol runs may be split by emitting a dominant-symbol literal
+  after the largest representable distance.
+- An input ending in a literal value has `numDistances == numLiterals`.
+- An input ending in one or more dominant-symbol values has
+  `numDistances == numLiterals + 1`.
+
+### Output
+
+The decoder produces one numeric stream. Its element width is the element width
+of `values`, and its element count is `sum(distances) + numLiterals`.
+",1,1,User reviewed full specification and confirmed these labels.,0,0
+8,0f79512d80da5414,microsoft/fluentui,packages/react-components/deprecated/react-infobutton/docs/Spec.md,docs_embedded,"# @fluentui/react-infobutton Spec
+
+Convergence epic issue: [#25062](https://github.com/microsoft/fluentui/issues/25062)
+
+## Background
+
+An InfoButton provides a way for users to get more information about a particular UI element. It is a button containing an icon that, when clicked, displays a Popover with the additional information. InfoButton may contain focusable items inside the Popover.
+
+Because the Popover isn't always visible, it should not contain information that people must know in order to complete the field.
+
+### Anatomy
+
+![Anatomy](../etc/images/anatomy.png)
+
+## Prior Art
+
+| Name                                                | library                                                                               | Notes                                                                                                    |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| IconButtonTooltip                                   | [Carbon Design System](https://www.carbondesignsystem.com/components/tooltip/usage)   | This is an example within the tooltip component.                                                         |
+| Tooltip with card appearance and general tooltip    | [EverGreen](https://evergreen.segment.com/components/tooltip)                         | This are examples within the tooltip component. This library doesn't use a button, instead just an icon. |
+| Input and guidance to add info button               | [Salesforce](https://www.lightningdesignsystem.com/components/input/)                 | This component lives within Input and shows how to build an info button instead.                         |
+| TextField with example on how to add an info button | [v8](https://developer.microsoft.com/en-us/fluentui#/controls/web/textfield)          | This is just an example and on how to implement it.                                                      |
+| ContextualHelp                                      | [React Spectrum](https://react-spectrum.adobe.com/react-spectrum/ContextualHelp.html) | It's a full component and uses a Popover instead of tooltip.                                             |
+
+#### Comparison with v0 and v8
+
+- v0 does not have an InfoButton component.
+- v8 does not have an InfoButton component, but does have a TextField component that has an example of how to add an info button to a TextField, see ""Prior Art"" section above for more details.
+
+## Sample Code
+
+```jsx
+<InfoButton info=""This is some additional information."" />
+```
+
+## API
+
+#### Props
+
+See (InfoButton.types.ts)[../src/components/InfoButton/InfoButton.types.ts] for more API details.
+
+## Structure
+
+_**Public**_
+
+```jsx
+<InfoButton
+  info={
+    <>
+      Popover above-start lorem ipsum dolor sit amet consectetur.
+      <Link href=""https://react.fluentui.dev"">Learn more</Link>
+    </>
+  }
+/>
+```
+
+_**Internal**_
+
+```jsx
+return (
+  <slots.popover {...(slotProps.popover as PopoverProps)}>
+    <PopoverTrigger>
+      <slots.root {...slotProps.root} />
+    </PopoverTrigger>
+    <slots.info {...slotProps.info} />
+  </slots.popover>
+);
+```
+
+_**DOM**_
+
+```html
+<button type=""button"" class=""fui-InfoButton"">
+  <!-- icon -->
+</button>
+
+<!-- on document.body -->
+<div role=""tooltip"" class=""fui-PopoverSurface fui-InfoButton__info"">
+  Popover above-start lorem ipsum dolor sit amet consectetur.
+  <a href=""https://react.fluentui.dev"">Learn more</a>
+</div>
+```
+
+## Migration
+
+There's no migration guide as `v0` and `v8` do not have an InfoButton component.
+
+## Behaviors
+
+> Note: The behavior will change when used in conjunction with the `Field` component. It is mentioned that when a form has many InfoButtons, it may be better to not make a full tab stop in the button. The idea is to have each field have a ""shortcut"" that will let you focus on the infobutton. This will be implemented by Field if needed.
+
+- _Component States_
+  - Popover open: The Popover is open and content visible.
+- _Interaction_
+  - _Keyboard_
+    - `Enter` or `Space` key: Opens the Popover.
+      - Focusable items in Popover: Focus is moved to the `PopoverSurface` and focusable items can be accessed by tabbing.
+      - No focusable items in Popover: Focus is moved to the `PopoverSurface`.
+      - `Escape` key: Closes the Popover.
+  - _Cursor_
+    - `Click`: Opens the Popover.
+    - `Click` outside of Popover: Closes the Popover.
+  - _Touch_
+    - `Tap`: Opens the Popover.
+    - `Tap` outside of Popover: Closes the Popover.
+  - _Screen readers_
+    - When focusing on the button, the screen reader should announce ""{label associated to} information button collapsed"".
+    - When the Popover is opened, the focus moves to the `PopoverSurface` and the screen reader announces the content of the `PopoverSurface` and ""note"" at the end.
+
+## Accessibility
+
+- `PopoverSurfaces`'s role is `note` and its `tabIndex` is set to `-1`.
+- The button's `aria-label` is `information`.
+- Tab order
+  - When tabbing through the page, the button should be a tab stop.
+  - When focused on the button, pressing `Enter` or `Space` should open the Popover.
+  - When the Popover is open, focus is moved to the `PopoverSurface`.
+  - When focused on the `PopoverSurface` or content within it, pressing `Escape` should close the Popover.
+
+## InfoButton vs. InfoIcon
+
+There are two use cases we want to tackle, covering these means covering the 80-90% of use cases:
+
+1. When the bubble has a few words and no interactive elements.
+2. When the bubble may have more than a few sentences and interactive elements.
+
+After considering the options, we've decided to have two controls that will cover these use cases. The first one will be InfoIcon which will cover the first use case and the second one will be InfoButton which will cover the second use case.
+
+### InfoIcon - Icon with a Tooltip
+
+- An InfoIcon is an icon that has a tooltip.
+- InfoIcons must keep the default cursor even when hovered.
+- InfoIcons are opened when hovered or focused.
+- InfoIcons do not move focus when opened.
+
+### InfoButton - InfoButton with a Popover
+
+- An InfoButton is a button that has a Popover attached to it.
+- InfoButtons must use the pointer cursor to show this is a button and will have a backplate to differenciate the icon vs button.
+- InfoButtons do not open when focused/hovered, instead they open on click/space/enter.
+- InfoButton's bubble can be dismissed by pressing Escape, clicking outside the bubble, moving focus away from the bubble, or clicking the button again.
+- InfoButton has role note and moves focus to the Popover's surface.
+
+## InfoButtonLabel and InfoIconLabel
+
+To avoid having accessibility issues, we will be providing these controls in the form of InfoIconLabel and InfoButtonLabel. These will provide an out of the box accessibility ready experience.
+",1,1,User annotated selected excerpts; full-file review not confirmed.,0,0
+9,6912d7bafca7b3da,ekicyou/areka,.kiro/specs/completed/phase2-m2-window-graphics/SPEC.md,specs_generic,"# Specification: Phase 2 Milestone 2 - WindowGraphics + Visual作成
+
+**Feature ID**: `phase2-m2-window-graphics`  
+**Created**: 2025-11-14  
+**Status**: Phase 0 - Initialization
+
+---
+
+## 📋 Overview
+
+ウィンドウ単位のグラフィックスリソース（WindowGraphics）とルートVisualを作成。CompositionTargetをhwndに紐付け、Visualをルートとして設定する。
+
+**位置づけ**: Phase 2の2番目のマイルストーン（〇2）
+
+---
+
+## 🎯 Purpose
+
+各ウィンドウに独立したグラフィックスリソースを提供し、DirectCompositionのVisualツリーのルートを確立する。
+
+---
+
+## 📊 Scope
+
+### 含まれるもの
+- `WindowGraphics`構造体の定義
+  - `composition_target: IDCompositionTarget`
+  - `device_context: ID2D1DeviceContext`
+- `Visual`コンポーネントの定義（WindowエンティティにアタッチOK）
+- `create_window_graphics`システム
+- `create_window_visual`システム
+- CompositionTargetのhwnd紐付け
+- VisualをTargetのルートとして設定（`SetRoot`）
+
+### 含まれないもの
+- 描画処理（Milestone 3で実装）
+- 子Visual管理（Milestone 4で実装）
+- Surface作成（Milestone 3で実装）
+
+---
+
+## ✅ Success Criteria
+
+- ✅ ウィンドウごとに`WindowGraphics`が存在
+- ✅ ウィンドウに`Visual`コンポーネントが存在
+- ✅ VisualがTargetに設定済み（`SetRoot`完了）
+- ✅ `Query<(&WindowHandle, &WindowGraphics, &Visual)>`で取得可能
+
+---
+
+## 📝 Implementation Elements
+
+- `WindowGraphics`構造体
+- `Visual`構造体（コンポーネント）
+- `create_window_graphics`システム
+- `create_window_visual`システム
+- COM APIラッパー:
+  - `IDCompositionTarget::SetRoot`
+  - `IDCompositionDevice::CreateTargetForHwnd`
+  - `IDCompositionDevice::CreateVisual`
+
+---
+
+## 🔄 Dependencies
+
+### 前提条件
+- Phase 1完了（WindowHandleコンポーネント）
+
+### 依存するマイルストーン
+- ✅ **Milestone 1完了が必須**: `phase2-m1-graphics-core` (GraphicsCore初期化)
+
+---
+
+## ➡️ Next Milestone
+
+このマイルストーン完了後:
+
+```bash
+/kiro-spec-requirements phase2-m3-first-rendering
+```
+
+**次**: `phase2-m3-first-rendering` - 初めての描画（●■▲）
+
+---
+
+## 📚 References
+
+- `.kiro/specs/brainstorming-next-features/MILESTONES.md` - マイルストーン全体像
+- `.kiro/specs/phase2-m1-graphics-core/` - 前提となるMilestone 1
+
+---
+
+## 🔄 Next Steps
+
+```bash
+/kiro-spec-requirements phase2-m2-window-graphics
+```
+
+---
+
+_Phase 0 (Initialization) completed. Ready for requirements phase._
+",1,1,User annotated selected excerpts; full-file review not confirmed.,0,0
+10,1079c6471c266350,metorial/metorial,integrations/bamboohr/docs/SPEC.md,docs_embedded,"Now let me get more details on the OAuth 2.0 flow and the API features:Now I have enough information to compose the specification.
+
+# Slates Specification for BambooHR
+
+## Overview
+
+BambooHR is a cloud-based human resources information system (HRIS) designed for small and medium-sized businesses. It enables management, monitoring, and optimization across various HR functions, such as employee performance, employee satisfaction, recruitment, onboarding, payment, benefits, and employee vacation periods. BambooHR provides an API for its services, allowing users to programmatically access and update records on the platform, including employee and company data, reports, time tracking, goals, and tasks.
+
+## Authentication
+
+BambooHR supports two authentication methods. All API requests are made to `https://{companyDomain}.bamboohr.com/api/`, where `{companyDomain}` is the subdomain specific to the company (e.g., if you access `https://mycompany.bamboohr.com`, your companyDomain is `mycompany`).
+
+### API Key (HTTP Basic Authentication)
+
+BambooHR uses Basic Authentication where the API key serves as the username and any arbitrary string (e.g., `x`) is used as the password. To generate an API key, users should log in and click their name in the lower left-hand corner of any page to access the user context menu, where an ""API Keys"" option will appear if they have sufficient permissions. The API key inherits the permission set of the user who created it — if a user doesn't have access to certain fields, the API key won't have access either.
+
+Example:
+
+```
+curl -u ""{API_KEY}:x"" ""https://{companyDomain}.bamboohr.com/api/v1/employees/directory""
+```
+
+### OAuth 2.0 (Authorization Code Flow)
+
+OAuth 2.0 is now supported as the primary authentication method for accessing the BambooHR API, replacing the legacy API key generation via the oidcLogin endpoint and aligning with modern security best practices. OAuth 2.0 enables support for granular scopes and token-based authentication flows.
+
+To use OAuth 2.0:
+
+1. Register an application in the [BambooHR Developer Portal](https://developers.bamboohr.com) to obtain a **Client ID** and **Client Secret**.
+2. Configure a **Redirect URI** in the Developer Portal.
+3. Direct the user to the authorization endpoint:
+   ```
+   https://{companyDomain}.bamboohr.com/authorize.php?request=authorize&state=new&response_type=code&scope={scopes separated by +}&client_id={clientId}&redirect_uri={redirectUri}
+   ```
+4. Exchange the authorization code for tokens at:
+   ```
+   POST https://{companyDomain}.bamboohr.com/token.php?request=token
+   ```
+   with `grant_type=authorization_code`, along with `client_id`, `client_secret`, `code`, and `redirect_uri`.
+
+The `refresh_token` field will only be returned if the `offline_access` scope was provided in the original authorization request. Access tokens expire after 3600 seconds and can be refreshed using the refresh token with `grant_type=refresh_token` at the same token endpoint.
+
+## Features
+
+### Employee Data Management
+
+Retrieve and manage employee information including name, email address, job title, department, personal information, job description, start date, and other job-related data. You can access individual employees by ID or retrieve employees in bulk with filtering, sorting, and field selection. Employees can be created and updated. Custom fields are supported, though fields in custom tables have some limitations.
+
+### Employee Directory
+
+Access company directory data including all employees' contact information and job titles. This provides a quick way to get an overview of the entire organization.
+
+### Tabular Data
+
+Manage employee data stored in table format (e.g., job history, compensation, education). Table rows can be added, updated, and deleted. You can filter to show only current employees or include future-dated employees.
+
+### Time Off Management
+
+There are two primary entities when dealing with time off: requests and history. Requests represent a request from an employee to take time off, and a request needs to be approved before it is recorded into the history. You can create, retrieve, and change the status of time off requests. You can also manage time off policies, view who's currently out, and retrieve time off balances and accrual information.
+
+### Time Tracking
+
+The Time Tracking API integrates directly with BambooHR timesheets. A separate Hours API exists for simply adding hours for time off accrual calculations and payroll purposes. You can manage clock-in/clock-out entries, timesheet hour entries, and time tracking projects.
+
+### Benefits Administration
+
+Retrieve and manage benefits information, including benefit deduction types, benefit plans, coverage details, and employee dependents.
+
+### Reports
+
+Generate reports on employee data, such as reports on employee turnover or performance. Both pre-defined company reports and custom reports (with user-specified fields) are supported. Reports can be generated in multiple formats (CSV, PDF, JSON, XML).
+
+### Goals and Performance
+
+Manage employee goals, including creating, updating, closing, and tracking progress on goals. You can view goal status counts, add comments, share goals with other employees, and align goals with organizational objectives.
+
+### Training
+
+Manage employee training types and records. You can create and update training types, add training records for employees, and track training completion and due dates.
+
+### Applicant Tracking (ATS)
+
+Manage job listings, applications, and candidate statuses. Access application details and manage the recruitment pipeline.
+
+### Employee and Company Files
+
+Upload, download, and manage files associated with individual employees or the company as a whole. Files can be organized into categories.
+
+### Employee Photos
+
+Upload and retrieve employee photos.
+
+### Account Information
+
+Access company-level metadata such as field definitions, list values, and table structures.
+
+## Events
+
+BambooHR supports webhooks to notify external services when employee data changes. There are two types of webhooks: Global Webhooks (configured by an admin in BambooHR Account Settings) and Permissioned Webhooks (created programmatically via the API, tied to the access level of the creating user).
+
+### Employee Data Changes
+
+Webhooks notify you when certain actions occur within your BambooHR account — when a specified event happens, like an update to employee information, BambooHR sends an HTTP POST request containing relevant data to a URL you specify.
+
+- **Actions tracked:** Created, Updated, and Deleted actions are supported. For Created and Deleted actions, the payload contains empty changedFields; the Updated action tells consumers what fields have changed.
+- **Field monitoring:** You can specify which fields to monitor and what fields to POST when those changes occur. Both standard fields and custom fields can be monitored. Fields in custom tables are not currently supported.
+- **Payload configuration:** You can configure which fields will be posted by the webhook and customize field names in the payload.
+- **Frequency control:** Users can specify a schedule for when webhooks should fire and limit how often a webhook will fire by setting a maximum number of requests per interval.
+- **Security:** BambooHR uses a private secure key to sign webhook requests using SHA-256 HMAC, allowing your receiving application to verify that the request genuinely originated from BambooHR. BambooHR will only send webhook payloads to HTTPS URLs; HTTP is not supported.
+- **Permissioned Webhooks** are managed entirely via API (create, update, delete, list, view logs). They are tied to the access level of the user who created them, meaning the webhook can only monitor fields and send data that the specific user has permission to access.
+",1,1,User annotated selected excerpts; full-file review not confirmed.,0,0
+21,f04fdd02289d825a,victorGPT/vibeusage,openspec/changes/2025-12-28-collapse-core-index-panel/specs/vibeusage-tracker/spec.md,openspec,"## ADDED Requirements
+
+### Requirement: Dashboard CORE_INDEX breakdown modules are collapsible by default
+
+The dashboard UI SHALL render the CORE_INDEX breakdown modules in a collapsed state by default, while keeping the summary value visible until expanded by the user.
+
+#### Scenario: Default collapsed state keeps summary visible
+
+- **WHEN** a user loads the dashboard
+- **THEN** the CORE_INDEX panel SHALL show only the header row and a collapse/expand icon
+- **AND** the index summary value SHALL remain visible
+- **AND** the four breakdown modules SHALL be hidden
+
+#### Scenario: Expand and collapse toggle reveals breakdown modules
+
+- **GIVEN** the CORE_INDEX breakdown modules are collapsed
+- **WHEN** the user activates the toggle icon
+- **THEN** the CORE_INDEX panel SHALL render the four breakdown modules
+- **AND** activating the toggle again SHALL hide the breakdown modules while keeping the summary value visible
+",1,1,User annotated selected excerpts; full-file review not confirmed.,1,0
+22,a7d3e6b314b1e6a0,igamenovoer/houmao,openspec/changes/archive/2026-03-22-add-filestash-dev-helper/specs/filestash-dev-helper/spec.md,openspec,"## ADDED Requirements
+
+### Requirement: Repository-owned Filestash helper stack
+The repository SHALL provide a local Docker-based Filestash helper stack under `dockers/dev-helpers/filestash/` that is sufficient to start a repository artifact browser from repository context.
+
+The repo-owned stack materials SHALL include the compose entry point plus the operator-facing scripts, seed configuration, and documentation needed to start, stop, verify, and reset the helper.
+
+#### Scenario: Operator starts the Filestash helper from repository-owned files
+- **WHEN** an operator follows the documented Filestash helper workflow
+- **THEN** the repository provides the compose and helper assets under `dockers/dev-helpers/filestash/` needed to start the local Filestash service
+- **AND THEN** the operator does not need to assemble the helper from ad hoc one-off Docker commands outside the repository
+
+### Requirement: Normal startup treats the upstream image as a local prerequisite
+The Filestash helper SHALL use the upstream published Filestash image `machines/filestash:latest` embedded in the repo-owned helper stack.
+
+Normal helper bring-up SHALL rely on that image already being present on the host and SHALL NOT pull from remote registries as part of standard startup.
+
+#### Scenario: Operator starts the helper with the required image already loaded locally
+- **WHEN** the configured Filestash image is already present on the host
+- **THEN** the documented helper bring-up path starts the service without pulling or checking remote registries
+- **AND THEN** host-local image presence is treated as a prerequisite rather than something routine startup resolves by network fetch
+
+### Requirement: Helper runtime state lives under `.data`
+The Filestash helper SHALL persist mutable runtime state under `dockers/dev-helpers/filestash/.data/`.
+
+At minimum, the helper SHALL keep its writable Filestash config, logs, and other mutable application state under that runtime root, and repository ignore rules SHALL exclude that runtime state from Git tracking.
+
+The documented startup path SHALL prepare the runtime state path so the Filestash container can write to it successfully.
+
+#### Scenario: First boot creates writable runtime state under the helper directory
+- **WHEN** an operator starts the Filestash helper for the first time
+- **THEN** the service initializes its writable state through paths rooted under `dockers/dev-helpers/filestash/.data/`
+- **AND THEN** the repo-owned helper files remain configuration and orchestration assets rather than mixed code-and-runtime-data directories
+
+#### Scenario: Operator resets the helper by clearing `.data`
+- **WHEN** an operator intentionally removes `dockers/dev-helpers/filestash/.data/` after stopping the helper
+- **THEN** the next startup rebuilds the helper state from the repo-owned helper configuration
+- **AND THEN** no hidden writable state outside the documented `.data/` root is required for a clean local reset
+
+### Requirement: Helper exposes the repository as a default read-only browse surface
+The Filestash helper SHALL bind-mount the repository into the container as a read-only filesystem and SHALL expose that mounted repository root as the default browsing surface for the operator.
+
+The default browsing flow SHALL NOT require the operator to type an internal container path such as `/repo` manually.
+
+The default repository browser view SHALL make hidden files visible so the helper can be used to inspect the full repository tree rather than only non-dotfile content.
+
+#### Scenario: Operator lands in the mounted repository root after authenticating
+- **WHEN** the operator follows the documented helper access flow successfully
+- **THEN** the operator is placed in the mounted repository root exposed by the helper
+- **AND THEN** the operator does not need to enter a container-internal path manually to start browsing the repository
+
+#### Scenario: Hidden repository files are visible in the default browser view
+- **WHEN** the operator browses a repository directory that contains dotfiles
+- **THEN** the helper shows those hidden files in the default view
+- **AND THEN** the helper supports inspection of the full repository tree rather than only non-hidden files
+
+### Requirement: Helper access is deterministic, loopback-only, and low-friction
+The Filestash helper SHALL provide a deterministic repo-owned access flow that does not require browser-side first-run admin setup before the helper becomes usable.
+
+The default operator-facing access path SHALL accept the default development password `admin` and SHALL enter the mounted repository browsing flow for that helper.
+
+The helper SHALL bind only to `127.0.0.1` on a non-privileged host port `>=10000`.
+
+#### Scenario: Operator uses the default local access flow
+- **WHEN** the operator follows the documented initial access path for the Filestash helper
+- **THEN** the helper accepts the documented default development password `admin`
+- **AND THEN** successful authentication takes the operator into the mounted repository browsing flow without requiring browser-side bootstrap configuration
+
+#### Scenario: Helper is not exposed on non-loopback interfaces
+- **WHEN** the operator inspects the helper's published host binding
+- **THEN** the Filestash web listener is bound only on `127.0.0.1`
+- **AND THEN** the published host port is a non-privileged port number `>=10000`
+
+### Requirement: Helper documentation is explicitly development-only
+The Filestash helper documentation SHALL describe the service as a local development helper rather than a production-ready file service.
+
+That documentation SHALL cover the upstream image prerequisite, the start workflow, the verification path, the default local access convention, and the reset path for `.data/`.
+
+#### Scenario: Operator reads the helper documentation
+- **WHEN** an operator follows the documentation for `dockers/dev-helpers/filestash/`
+- **THEN** the docs describe the helper as local and development-oriented
+- **AND THEN** the docs explain how to start, verify, access, and reset the helper from repository context
+",1,1,User annotated selected excerpts; full-file review not confirmed.,1,0
+23,4ca689e0ce7df809,carverauto/serviceradar,openspec/changes/archive/2025-11-15-add-cnpg-timescale-age/specs/cnpg/spec.md,openspec,"## ADDED Requirements
+
+### Requirement: CNPG Postgres image ships TimescaleDB and Apache AGE
+ServiceRadar MUST publish a CNPG-compatible Postgres image that bundles the TimescaleDB and Apache AGE extensions so clusters can enable both without manual package installs.
+
+#### Scenario: Extensions load successfully
+- **GIVEN** the custom image tag `ghcr.io/carverauto/serviceradar-cnpg:<version>`
+- **WHEN** a pod starts from that image and `psql` runs `CREATE EXTENSION IF NOT EXISTS timescaledb; CREATE EXTENSION IF NOT EXISTS age;`
+- **THEN** both commands succeed without downloading RPM/DEB packages at runtime.
+
+#### Scenario: Shared preload libraries exported
+- **GIVEN** a CNPG `Cluster` spec that references the custom image
+- **WHEN** `kubectl get cluster cnpg -o yaml` renders the `postgresql.parameters.shared_preload_libraries`
+- **THEN** the value contains `timescaledb,age` so the extensions can initialize.
+
+#### Scenario: PostgreSQL version alignment
+- **GIVEN** the runtime container from the custom image
+- **WHEN** `psql -tAc ""SHOW server_version;""` runs inside a pod
+- **THEN** it reports PostgreSQL 16.6, satisfying the compatibility guidance from both TimescaleDB and Apache AGE.
+
+### Requirement: SPIRE CNPG cluster uses the custom image
+The SPIRE CNPG deployment (demo kustomize manifests and Helm chart) MUST consume the new image, initialize the `spire` database with the extensions, and expose the binaries to SPIRE pods.
+
+#### Scenario: Demo kustomize deployment
+- **GIVEN** `kubectl apply -k k8s/demo/base/spire`
+- **WHEN** the `cnpg` pods become Ready
+- **THEN** their container image is the published custom tag and `SELECT extname FROM pg_extension` inside the `spire` database lists both `timescaledb` and `age`.
+
+#### Scenario: Helm values deployment
+- **GIVEN** `helm template serviceradar ./helm/serviceradar --set spire.enabled=true --set spire.postgres.enabled=true`
+- **WHEN** the rendered CNPG manifest is inspected
+- **THEN** it references the same custom image and contains `postInitApplicationSQL` (or equivalent) that creates the `timescaledb` and `age` extensions in the configured database.
+
+### Requirement: Clean rebuild path for SPIRE CNPG cluster
+Operators MUST have a documented, testable rebuild path that deletes and recreates the SPIRE CNPG cluster with the new image, re-applies the SPIRE manifests, and validates the system from a clean slate.
+
+#### Scenario: Recreate cluster without backups
+- **GIVEN** a running SPIRE deployment on the legacy CNPG image
+- **WHEN** the documented steps are followed (delete the existing `Cluster`, deploy the new manifest, run the SPIRE manifests that seed controller resources, and wait for pods to reconcile)
+- **THEN** SPIRE reconnects to Postgres on the fresh database, the controller re-registers workloads, and agents can request new SVIDs without relying on an etcd backup.
+",1,1,User annotated selected excerpts; full-file review not confirmed.,1,0
+24,241f31a40b800fad,clay-good/OpenLore,openspec/changes/fix-default-preset-claims/specs/cli/spec.md,openspec,"# cli spec delta
+
+## ADDED Requirements
+
+### Requirement: DefaultPresetHasOneSource
+
+The active default MCP tool preset SHALL be defined by exactly one source-of-truth constant
+(`LEAN_DEFAULT_PRESET`), and every entry point that resolves a preset when none is given — the MCP
+stdio server, the HTTP daemon (`serve`), `install` and its agent adapters, and `connect` — SHALL
+resolve through that constant rather than a preset-name literal. User-facing help text that names
+the default preset SHALL derive the name from the constant (never a hardcoded string), and a guard
+test SHALL fail if any entry point reintroduces a literal fallback default or if help text names a
+default other than the constant's value.
+
+#### Scenario: All entry points serve the same default surface
+
+- **GIVEN** no `--preset` selector on any entry point
+- **WHEN** `openlore mcp`, `openlore serve`, and an `openlore install`-wired agent each start
+- **THEN** all three expose the preset named by `LEAN_DEFAULT_PRESET`, with identical tool lists
+
+#### Scenario: Help text cannot drift from the active default
+
+- **GIVEN** a future benchmark-gated default flip that changes `LEAN_DEFAULT_PRESET`
+- **WHEN** the constant changes and no help string is manually edited
+- **THEN** `--help` output for `mcp`, `install`, and `connect` names the new default automatically
+- **AND** the guard test fails if any entry point still resolves a hardcoded preset literal
+",1,1,User annotated selected excerpts; full-file review not confirmed.,1,0
+25,709d98964a908547,Fission-AI/OpenSpec,openspec/specs/cli-update/spec.md,openspec,"# Update Command Specification
+
+## Purpose
+
+As a developer using OpenSpec, I want to update the OpenSpec instructions in my project when new versions are released, so that I can benefit from improvements to AI agent instructions.
+## Requirements
+### Requirement: Update Behavior
+The update command SHALL update OpenSpec instruction files to the latest templates in a team-friendly manner.
+
+#### Scenario: Running update command
+- **WHEN** a user runs `openspec update`
+- **THEN** replace `openspec/AGENTS.md` with the latest template
+- **AND** if a root-level stub (`AGENTS.md`/`CLAUDE.md`) exists, refresh it so it points to `@/openspec/AGENTS.md`
+
+### Requirement: Prerequisites
+
+The command SHALL require an existing OpenSpec structure before allowing updates.
+
+#### Scenario: Checking prerequisites
+
+- **GIVEN** the command requires an existing `openspec` directory (created by `openspec init`)
+- **WHEN** the `openspec` directory does not exist
+- **THEN** display error: ""No OpenSpec directory found. Run 'openspec init' first.""
+- **AND** exit with code 1
+
+### Requirement: File Handling
+The update command SHALL handle file updates in a predictable and safe manner.
+
+#### Scenario: Updating files
+- **WHEN** updating files
+- **THEN** completely replace `openspec/AGENTS.md` with the latest template
+- **AND** if a root-level stub exists, update the managed block content so it keeps directing teammates to `@/openspec/AGENTS.md`
+
+### Requirement: Tool-Agnostic Updates
+The update command SHALL refresh OpenSpec-managed files in a predictable manner while respecting each team's chosen tooling.
+
+#### Scenario: Updating files
+- **WHEN** updating files
+- **THEN** completely replace `openspec/AGENTS.md` with the latest template
+- **AND** create or refresh the root-level `AGENTS.md` stub using the managed marker block, even if the file was previously absent
+- **AND** update only the OpenSpec-managed sections inside existing AI tool files, leaving user-authored content untouched
+- **AND** avoid creating new native-tool configuration files (slash commands, CLAUDE.md, etc.) unless they already exist
+
+### Requirement: Core Files Always Updated
+The update command SHALL always update the core OpenSpec files and display an ASCII-safe success message.
+
+#### Scenario: Successful update
+- **WHEN** the update completes successfully
+- **THEN** replace `openspec/AGENTS.md` with the latest template
+- **AND** if a root-level stub exists, refresh it so it still directs contributors to `@/openspec/AGENTS.md`
+
+### Requirement: Slash Command Updates
+
+The update command SHALL refresh existing slash command files for configured tools without creating new ones, and ensure the OpenCode archive command accepts change ID arguments.
+
+#### Scenario: Updating slash commands for Antigravity
+- **WHEN** `.agent/workflows/` contains `openspec-proposal.md`, `openspec-apply.md`, and `openspec-archive.md`
+- **THEN** refresh the OpenSpec-managed portion of each file so the workflow copy matches other tools while preserving the existing single-field `description` frontmatter
+- **AND** skip creating any missing workflow files during update, mirroring the behavior for Windsurf and other IDEs
+
+#### Scenario: Updating slash commands for Claude Code
+- **WHEN** `.claude/commands/openspec/` contains `proposal.md`, `apply.md`, and `archive.md`
+- **THEN** refresh each file using shared templates
+- **AND** ensure templates include instructions for the relevant workflow stage
+
+#### Scenario: Updating slash commands for CodeBuddy Code
+- **WHEN** `.codebuddy/commands/openspec/` contains `proposal.md`, `apply.md`, and `archive.md`
+- **THEN** refresh each file using the shared CodeBuddy templates that include YAML frontmatter for the `description` and `argument-hint` fields
+- **AND** use square bracket format for `argument-hint` parameters (e.g., `[change-id]`)
+- **AND** preserve any user customizations outside the OpenSpec managed markers
+
+#### Scenario: Updating slash commands for Cline
+- **WHEN** `.clinerules/workflows/` contains `openspec-proposal.md`, `openspec-apply.md`, and `openspec-archive.md`
+- **THEN** refresh each file using shared templates
+- **AND** include Cline-specific Markdown heading frontmatter
+- **AND** ensure templates include instructions for the relevant workflow stage
+
+#### Scenario: Updating slash commands for Continue
+- **WHEN** `.continue/prompts/` contains `openspec-proposal.prompt`, `openspec-apply.prompt`, and `openspec-archive.prompt`
+- **THEN** refresh each file using shared templates
+- **AND** ensure templates include instructions for the relevant workflow stage
+
+#### Scenario: Updating slash commands for Crush
+- **WHEN** `.crush/commands/` contains `openspec/proposal.md`, `openspec/apply.md`, and `openspec/archive.md`
+- **THEN** refresh each file using shared templates
+- **AND** include Crush-specific frontmatter with OpenSpec category and tags
+- **AND** ensure templates include instructions for the relevant workflow stage
+
+#### Scenario: Updating slash commands for Cursor
+- **WHEN** `.cursor/commands/` contains `openspec-proposal.md`, `openspec-apply.md`, and `openspec-archive.md`
+- **THEN** refresh each file using shared templates
+- **AND** ensure templates include instructions for the relevant workflow stage
+
+#### Scenario: Updating slash commands for Factory Droid
+- **WHEN** `.factory/commands/` contains `openspec-proposal.md`, `openspec-apply.md`, and `openspec-archive.md`
+- **THEN** refresh each file using the shared Factory templates that include YAML frontmatter for the `description` and `argument-hint` fields
+- **AND** ensure the template body retains the `$ARGUMENTS` placeholder so user input keeps flowing into droid
+- **AND** update only the content inside the OpenSpec managed markers, leaving any unmanaged notes untouched
+- **AND** skip creating missing files during update
+
+#### Scenario: Updating slash commands for OpenCode
+- **WHEN** `.opencode/command/` contains `openspec-proposal.md`, `openspec-apply.md`, and `openspec-archive.md`
+- **THEN** refresh each file using shared templates
+- **AND** ensure templates include instructions for the relevant workflow stage
+- **AND** ensure the archive command includes `$ARGUMENTS` placeholder in frontmatter for accepting change ID arguments
+
+#### Scenario: Updating slash commands for Windsurf
+- **WHEN** `.windsurf/workflows/` contains `openspec-proposal.md`, `openspec-apply.md`, and `openspec-archive.md`
+- **THEN** refresh each file using shared templates wrapped in OpenSpec markers
+- **AND** ensure templates include instructions for the relevant workflow stage
+- **AND** skip creating missing files (the update command only refreshes what already exists)
+
+#### Scenario: Updating slash commands for Kilo Code
+- **WHEN** `.kilocode/workflows/` contains `openspec-proposal.md`, `openspec-apply.md`, and `openspec-archive.md`
+- **THEN** refresh each file using shared templates wrapped in OpenSpec markers
+- **AND** ensure templates include instructions for the relevant workflow stage
+- **AND** skip creating missing files (the update command only refreshes what already exists)
+
+#### Scenario: Updating slash commands for Codex
+- **GIVEN** the global Codex prompt directory contains `openspec-proposal.md`, `openspec-apply.md`, and `openspec-archive.md`
+- **WHEN** a user runs `openspec update`
+- **THEN** refresh each file using the shared slash-command templates (including placeholder guidance)
+- **AND** preserve any unmanaged content outside the OpenSpec marker block
+- **AND** skip creation when a Codex prompt file is missing
+
+#### Scenario: Updating slash commands for GitHub Copilot
+- **WHEN** `.github/prompts/` contains `openspec-proposal.prompt.md`, `openspec-apply.prompt.md`, and `openspec-archive.prompt.md`
+- **THEN** refresh each file using shared templates while preserving the YAML frontmatter
+- **AND** update only the OpenSpec-managed block between markers
+- **AND** ensure templates include instructions for the relevant workflow stage
+
+#### Scenario: Updating slash commands for Gemini CLI
+- **WHEN** `.gemini/commands/openspec/` contains `proposal.toml`, `apply.toml`, and `archive.toml`
+- **THEN** refresh the body of each file using the shared proposal/apply/archive templates
+- **AND** replace only the content between `<!-- OPENSPEC:START -->` and `<!-- OPENSPEC:END -->` markers inside the `prompt = """"""` block so the TOML framing (`description`, `prompt`) stays intact
+- **AND** skip creating any missing `.toml` files during update; only pre-existing Gemini commands are refreshed
+
+#### Scenario: Updating slash commands for iFlow CLI
+- **WHEN** `.iflow/commands/` contains `openspec-proposal.md`, `openspec-apply.md`, and `openspec-archive.md`
+- **THEN** refresh each file using shared templates
+- **AND** preserve the YAML frontmatter with `name`, `id`, `category`, and `description` fields
+- **AND** update only the OpenSpec-managed block between markers
+- **AND** ensure templates include instructions for the relevant workflow stage
+
+#### Scenario: Missing slash command file
+- **WHEN** a tool lacks a slash command file
+- **THEN** do not create a new file during update
+
+### Requirement: Archive Command Argument Support
+The archive slash command template SHALL support optional change ID arguments for tools that support `$ARGUMENTS` placeholder.
+
+#### Scenario: Archive command with change ID argument
+- **WHEN** a user invokes `/openspec:archive <change-id>` with a change ID
+- **THEN** the template SHALL instruct the AI to validate the provided change ID against `openspec list`
+- **AND** use the provided change ID for archiving if valid
+- **AND** fail fast if the provided change ID doesn't match an archivable change
+
+#### Scenario: Archive command without argument (backward compatibility)
+- **WHEN** a user invokes `/openspec:archive` without providing a change ID
+- **THEN** the template SHALL instruct the AI to identify the change ID from context or by running `openspec list`
+- **AND** proceed with the existing behavior (maintaining backward compatibility)
+
+#### Scenario: OpenCode archive template generation
+- **WHEN** generating the OpenCode archive slash command file
+- **THEN** include the `$ARGUMENTS` placeholder in the frontmatter
+- **AND** wrap it in a clear structure like `<ChangeId>\n  $ARGUMENTS\n</ChangeId>` to indicate the expected argument
+- **AND** include validation steps in the template body to check if the change ID is valid
+",1,1,User annotated selected excerpts; full-file review not confirmed.,1,0
+26,992a8ed65251f816,clay-good/OpenLore,openspec/changes/archive/add-trust-calibrated-context-economy/specs/mcp-quality/spec.md,openspec,"# mcp-quality spec delta
+
+## ADDED Requirements
+
+### Requirement: TrustEvidenceIsConclusionShaped
+
+Grounding certificates, the `verified-current` marker, and budgeted tiers SHALL be conclusion-shaped
+fields attached to existing `recall` / `orient` responses — never a node-and-edge graph for the agent
+to traverse, and never a new tool added to the minimal or first-run default surface. The trust-economy
+capability SHALL ride existing tool outputs and optional parameters, preserving the flat default
+surface required by the minimize-tool-surface rule.
+
+#### Scenario: No new default tool is introduced
+
+- **GIVEN** `openlore mcp` started with no flag (or `--minimal`)
+- **WHEN** the active tool set is selected
+- **THEN** no new tool is registered for the trust-economy capability; it is delivered via existing
+  `recall` / `orient` response fields and optional parameters
+
+### Requirement: NoSilentTruncationUnderBudget
+
+When a token budget truncates a response, the system SHALL report what was withheld (a count, and the
+tier or category dropped). A bounded response SHALL NOT read as a complete one. This preserves the
+honesty contract: a caller can always tell the difference between ""this is everything"" and ""this is
+everything that fit.""
+
+#### Scenario: Budget truncation is disclosed
+
+- **GIVEN** a budgeted response whose tail was dropped to fit the budget
+- **WHEN** the response is produced
+- **THEN** it explicitly reports the withheld count and which tier/category was truncated
+",1,1,User annotated selected excerpts; full-file review not confirmed.,1,0
+27,8f8aaecb220617aa,igamenovoer/houmao,openspec/changes/archive/2026-04-07-unify-agent-email-comms-skill/specs/houmao-agent-email-comms-skill/spec.md,openspec,"## ADDED Requirements
+
+### Requirement: `houmao-agent-email-comms` is the ordinary mailbox entrypoint
+The system SHALL provide a projected runtime-owned Houmao skill named `houmao-agent-email-comms` as the single installed entrypoint for ordinary mailbox communication work.
+
+That skill SHALL cover ordinary mailbox operations across supported mailbox transports, including:
+
+- current mailbox discovery,
+- mailbox status inspection,
+- unread or current-message inspection,
+- message selection guidance,
+- outbound send,
+- reply,
+- post-success mark-read behavior.
+
+`houmao-agent-email-comms` SHALL remain distinct from `houmao-process-emails-via-gateway`, which SHALL continue to own notifier-driven round workflow rather than ordinary mailbox operations.
+
+#### Scenario: Mailbox-enabled session receives the unified ordinary mailbox skill
+- **WHEN** the runtime starts a mailbox-enabled session for a supported tool
+- **THEN** the visible Houmao-owned mailbox skill surface includes `houmao-agent-email-comms`
+- **AND THEN** the agent uses that skill as the ordinary entrypoint for status, check, read, send, reply, or mark-read work
+- **AND THEN** notifier-driven mailbox rounds continue to use `houmao-process-emails-via-gateway`
+
+### Requirement: `houmao-agent-email-comms` routes shared gateway and fallback mailbox actions
+`houmao-agent-email-comms` SHALL organize ordinary mailbox operations through internal action pages or equivalent internal subdocuments rather than through separate top-level installed mailbox skills.
+
+At minimum, the unified skill SHALL provide internal guidance for:
+
+- `resolve-live`
+- `status`
+- `check`
+- `read`
+- `send`
+- `reply`
+- `mark-read`
+
+When current prompt or recent mailbox context already provides the exact current `gateway.base_url`, the skill SHALL use that value directly for shared `/v1/mail/*` operations.
+
+When current prompt or recent mailbox context does not provide the exact live gateway endpoint, the skill SHALL direct the agent to `houmao-mgr agents mail resolve-live`.
+
+When the resolved mailbox binding reports no live gateway facade, the skill SHALL direct the agent to the supported no-gateway fallback surface for the active transport instead of guessing a gateway endpoint.
+
+The skill SHALL continue to treat `message_ref` and `thread_ref` as opaque shared-mailbox references across all of those actions.
+
+#### Scenario: Context-provided gateway URL avoids redundant discovery
+- **WHEN** an agent follows `houmao-agent-email-comms` for shared mailbox work
+- **AND WHEN** the current prompt or recent mailbox context already provides the exact current gateway base URL
+- **THEN** the skill uses that context-provided base URL as the endpoint prefix for `/v1/mail/*`
+- **AND THEN** it does not require the agent to rerun manager-based discovery first
+
+#### Scenario: No-gateway session uses the fallback surface
+- **WHEN** an agent follows `houmao-agent-email-comms` for ordinary mailbox work
+- **AND WHEN** `houmao-mgr agents mail resolve-live` reports `gateway: null`
+- **THEN** the skill directs the agent to the supported fallback surface for the resolved transport
+- **AND THEN** it does not guess a localhost port or invent a direct shared-gateway endpoint
+
+### Requirement: `houmao-agent-email-comms` internalizes transport-specific guidance
+`houmao-agent-email-comms` SHALL keep filesystem-specific and Stalwart-specific guidance as internal transport pages, sections, or references within the same skill package.
+
+The runtime SHALL NOT require separate top-level installed skill names for filesystem or Stalwart ordinary mailbox guidance once `houmao-agent-email-comms` is projected.
+
+Filesystem-specific guidance within the unified skill SHALL cover mailbox-local rules, on-disk layout, and mailbox-view validation only when those details are relevant to the current task.
+
+Stalwart-specific guidance within the unified skill SHALL cover current `mailbox.stalwart.*` resolver fields, credential-handling limits, and direct-access constraints only when those details are relevant to the current task.
+
+#### Scenario: Filesystem-specific mailbox question stays inside the unified skill
+- **WHEN** the current mailbox transport is `filesystem`
+- **AND WHEN** the task needs mailbox-local rules, layout, or no-gateway fallback detail
+- **THEN** the agent finds that guidance inside `houmao-agent-email-comms`
+- **AND THEN** the runtime does not rely on a separate top-level installed filesystem mailbox skill
+
+#### Scenario: Stalwart-specific fallback stays inside the unified skill
+- **WHEN** the current mailbox transport is `stalwart`
+- **AND WHEN** the task needs transport-local fallback guidance after gateway discovery
+- **THEN** the agent finds that guidance inside `houmao-agent-email-comms`
+- **AND THEN** the runtime does not rely on a separate top-level installed Stalwart mailbox skill
+",1,1,User annotated selected excerpts; full-file review not confirmed.,1,0
+28,abc51b4a9c3f8e57,igamenovoer/houmao,openspec/changes/archive/2026-05-11-add-loop-mail-communication-defaults/specs/loop-mail-communication-defaults/spec.md,openspec,"## ADDED Requirements
+
+### Requirement: Loop skill defaults cross-agent communication to Houmao mail
+The packaged loop skill SHALL state that cross-agent participant communication defaults to Houmao mail unless the intention source explicitly requests a non-mail communication mechanism.
+
+The skill SHALL NOT require the user to decide whether ordinary cross-agent loop handoffs use mail when the intention source does not express a competing mechanism.
+
+#### Scenario: Clarification avoids generic mail transport question
+- **WHEN** a user runs `clarify intent` for a loop whose participants need cross-agent handoffs
+- **AND WHEN** the intention source does not ask for a non-mail communication mechanism
+- **THEN** the skill treats Houmao mail as the default cross-agent communication mechanism
+- **AND THEN** the skill does not ask a foundational question about whether participants should communicate by mail
+
+#### Scenario: Explicit non-mail intent remains supported
+- **WHEN** the intention source explicitly asks for a non-mail communication mechanism
+- **THEN** the skill may clarify how that mechanism should interact with or replace Houmao mail
+- **AND THEN** the generated execplan does not force mail-only coordination against the accepted intention
+
+### Requirement: Loop-generated material owns communication semantics
+Generated execplans SHALL define loop-specific communication semantics when the loop is mail-driven.
+
+Those semantics SHALL include the applicable participant routes, message families, payload fields or schemas, render templates, reply expectations, and any state or record effects caused by receiving or sending mail.
+
+Generated execplans SHALL place those semantics under generated communication, collaboration, state, skill, agent, or harness surfaces rather than inside maintained Houmao mail-platform skill prose.
+
+#### Scenario: Mail-driven execplan contains communication contracts
+- **WHEN** the skill generates an execplan for a mail-driven loop
+- **THEN** the execplan defines the loop-specific message families and sender/recipient routes
+- **AND THEN** the execplan defines structured payload validation and human-readable render behavior for ordinary generated mail families
+
+#### Scenario: Mail effects are represented as generated loop contracts
+- **WHEN** receiving a generated message family changes loop state, creates a record, or requires a reply
+- **THEN** the execplan records that effect in generated specs, harness behavior, or role skills
+- **AND THEN** the effect is not left only as informal prose in an agent prompt
+
+### Requirement: Houmao platform skills own mail mechanics
+The packaged loop skill SHALL route mail transport, mailbox administration, ordinary mail operations, gateway-notified open-mail rounds, managed-agent message routing, and gateway lifecycle work through maintained Houmao skills.
+
+The skill SHALL identify the maintained Houmao skill owners for these mechanics:
+- `houmao-mailbox-mgr` for mailbox setup, inspection, repair, cleanup, export, registration, and late mailbox binding;
+- `houmao-agent-email-comms` for ordinary mail status, list, read, send, post, reply, mark, move, and archive operations;
+- `houmao-process-emails-via-gateway` for notifier-driven open-mail rounds when the current round provides the gateway base URL;
+- `houmao-agent-messaging` for managed-agent prompt, interrupt, mailbox handoff, and gateway-backed communication routing;
+- `houmao-agent-gateway` for gateway lifecycle and gateway posture.
+
+Generated loop skills SHALL NOT implement custom mailbox storage, custom mailbox state management, or ad hoc gateway discovery when a maintained Houmao skill owns the mechanic.
+
+#### Scenario: Generated agent preparation binds mail support
+- **WHEN** a generated execplan requires mail-driven participants
+- **THEN** generated agent bindings or preparation guidance include the maintained Houmao mail support skills needed by those participants
+- **AND THEN** the generated loop does not duplicate mailbox administration or ordinary mail endpoint contracts as local platform mechanics
+
+#### Scenario: Runtime mail action delegates to platform skill
+- **WHEN** an execution subskill or generated role skill needs to send, read, reply to, or archive mail
+- **THEN** it routes that action through maintained Houmao mail support
+- **AND THEN** it treats the maintained Houmao mail skill behavior as authoritative for transport mechanics
+
+### Requirement: Generated mail families use structured payload validation and Markdown rendering
+For ordinary generated mail families, the execplan SHALL use the structured payload, schema validation, Markdown rendering, and Houmao mail send or reply pattern unless the intention source explicitly chooses another representation.
+
+The default structured payload representation SHALL be TOML.
+
+The generated rendered Markdown SHALL be the human-readable mail surface for agents, while the structured payload and schema SHALL remain available for validation, audit, and harness-controlled record application.
+
+Participant-to-participant mail SHALL be templated by default. Operator-origin mail MAY remain freeform and high priority while still being interpreted into generated loop records when the loop needs durable state.
+
+#### Scenario: Generated mail send follows validation and rendering path
+- **WHEN** a generated role sends a loop-defined mail family
+- **THEN** the role prepares a structured payload for that message family
+- **AND THEN** the generated harness or equivalent generated contract validates the payload before rendering
+- **AND THEN** the rendered Markdown is sent through maintained Houmao mail support
+
+#### Scenario: Human-readable mail does not replace machine contract
+- **WHEN** an agent reads rendered generated mail
+- **THEN** the execplan still preserves the corresponding structured schema or payload contract for validation and audit
+- **AND THEN** later loop state or record actions can refer to the structured contract rather than relying only on freeform mail text
+
+#### Scenario: Operator-origin mail remains available
+- **WHEN** an operator sends a control, override, recovery, stop, resume, or freeform instruction that does not fit a generated participant request/reply template
+- **THEN** the loop can accept that operator-origin mail as freeform mailbox text
+- **AND THEN** any durable loop effect is represented as an interpreted generated record or event rather than as custom mailbox transport behavior
+
+### Requirement: Mail-driven execplans include a generated communication registry
+Mail-driven execplans SHALL include a generated communication registry that maps each generated mail family to its schema and renderer.
+
+The default registry path SHALL be `<loop-dir>/execplan/specs/comms/templates.toml`.
+
+The default generated comms package SHALL include JSON Schema files under `specs/comms/schemas/` and Markdown renderer templates under `specs/comms/renderers/`.
+
+The generated harness or generated docs SHALL make the registry discoverable by short template name and by full schema id when the loop exposes harness email commands.
+
+#### Scenario: Registry connects schema and renderer
+- **WHEN** the skill generates a mail-driven execplan
+- **THEN** `specs/comms/templates.toml` indexes each ordinary generated mail family
+- **AND THEN** every indexed entry identifies a schema id, schema path, and renderer path
+
+#### Scenario: Harness resolves generated template names
+- **WHEN** a generated role skill needs to inspect, validate, or render a generated mail payload
+- **THEN** the generated harness or generated docs expose the applicable template names
+- **AND THEN** a role can resolve the template to the matching schema and renderer without guessing file paths
+
+### Requirement: Templated mail payloads use a common envelope
+Generated templated mail payloads SHALL use a common payload envelope unless the intention source explicitly selects another convention.
+
+The default envelope SHALL include:
+- `schema_id`;
+- `schema_version`;
+- `payload_id`;
+- `kind`;
+- `run_id`;
+- `plan_revision`;
+- `handoff_id` or another generated exchange id;
+- `context`.
+
+When a generated request expects a reply, the request payload SHALL identify the expected reply schema, normally through `requested_reply_schema_id`.
+
+#### Scenario: Generated payload includes common envelope
+- **WHEN** a generated role authors a templated participant mail payload
+- **THEN** the payload includes the common envelope fields required by the generated schema
+- **AND THEN** the payload can be tied back to the run, plan revision, exchange, and reason the mail was sent
+
+#### Scenario: Request identifies expected reply schema
+- **WHEN** a generated request message expects a structured reply
+- **THEN** the request payload identifies the expected reply schema
+- **AND THEN** the receiving role skill can construct the correct reply payload without asking the user which reply family to use
+
+### Requirement: Rendered generated mail includes metadata and context
+Generated rendered mail SHALL include machine-readable metadata and human-readable context by default.
+
+The default rendered shape SHALL include:
+- a fenced `houmao-email-metadata` block with schema id, schema version, kind, run id, plan revision, exchange or handoff id, and important routing or result references;
+- a `Context` section explaining why the mail was sent;
+- template-specific human-readable sections;
+- an explicit reply request section when the sender expects a reply.
+
+#### Scenario: Rendered mail carries metadata
+- **WHEN** the generated harness renders a templated mail payload
+- **THEN** the rendered Markdown contains a `houmao-email-metadata` block
+- **AND THEN** the metadata identifies the generated mail contract needed to interpret the message
+
+#### Scenario: Rendered mail carries agent-readable context
+- **WHEN** a participant reads a generated rendered mail message
+- **THEN** the message contains a human-readable context section
+- **AND THEN** any expected reply is stated explicitly when the message requires one
+
+### Requirement: Harness records payload lifecycle without owning mail delivery
+When a mail-driven loop has runtime state, the generated harness SHALL support communication payload lifecycle records for templated mail.
+
+The default lifecycle record SHALL include payload id, schema id, kind, exchange or handoff id, source payload, status, optional platform message id, optional failure reason, and timestamps.
+
+The generated harness MAY expose email commands for schema inspection, payload validation, Markdown rendering, lifecycle apply, and lifecycle query.
+
+The generated harness SHALL NOT be treated as the owner of mailbox delivery. Sending, reading, replying, and archiving mail SHALL remain delegated to maintained Houmao mail support.
+
+#### Scenario: Payload lifecycle is recorded after validation
+- **WHEN** a generated role validates a templated mail payload and the loop has runtime state
+- **THEN** the generated harness can record the source payload and lifecycle status
+- **AND THEN** later validation or query surfaces can relate loop state to the payload id and platform message id when available
+
+#### Scenario: Harness apply is not mail delivery
+- **WHEN** a generated role records a payload through a harness lifecycle command
+- **THEN** the command records loop-local payload facts
+- **AND THEN** the role still uses maintained Houmao mail support for actual mailbox send, reply, read, or archive operations
+
+### Requirement: Mail-driven loops include generic notice and acknowledgement families
+Generated mail-driven loops SHALL include generic `freeform-notice` and `ack` mail families by default unless the intention source explicitly forbids them or defines equivalent families.
+
+The `freeform-notice` family SHALL cover participant-facing or operator-origin information that does not fit a task-specific request/reply template but still needs validated context, action, and reply expectation fields.
+
+The `ack` family SHALL cover acknowledgement of a handoff or mail without changing substantive loop state.
+
+#### Scenario: Freeform notice handles unsupported participant-facing content
+- **WHEN** a participant or operator needs to send loop-relevant content that does not fit a generated task-specific request/reply template
+- **THEN** the generated loop provides a `freeform-notice` family or an explicitly equivalent family
+- **AND THEN** the notice still records context, requested action, and reply expectation
+
+#### Scenario: Ack handles receipt-only replies
+- **WHEN** a participant only needs to acknowledge receipt of a handoff or mail
+- **THEN** the generated loop provides an `ack` family or an explicitly equivalent family
+- **AND THEN** the acknowledgement does not imply a substantive state transition unless another generated contract says so
+
+### Requirement: Mail-received event skills process one bounded mail event
+Generated mail-driven role skills SHALL use on-event handlers for concrete received mail events or message families.
+
+A generated mail-received skill SHALL define its trigger, owning participant role, required context lookup, payload validation needs, role-owned action, reply behavior, archive behavior, and stopping point.
+
+The trigger SHOULD identify the received generated schema id or message family when the loop uses templated participant mail.
+
+Generated mail-received skills SHALL archive processed mail only after required work and required replies have succeeded.
+
+#### Scenario: Role skill handles one received message family
+- **WHEN** a participant receives a generated message family that has an associated on-event skill
+- **THEN** the skill processes that bounded mail event for the owning role
+- **AND THEN** the skill does not recursively drive unrelated loop phases beyond the event response
+
+#### Scenario: Processed mail is archived after success
+- **WHEN** a generated mail-received skill completes required work for a selected message
+- **AND WHEN** any required reply has been sent successfully
+- **THEN** the skill may archive that processed mail through maintained Houmao mail support
+- **AND THEN** it does not archive unfinished, deferred, or reply-required-but-unanswered mail
+
+### Requirement: Clarification focuses on loop-specific mail decisions
+The `clarify intent` workflow SHALL treat Houmao mail transport and maintained mail-skill delegation as defaults for ordinary cross-agent loop communication.
+
+Clarification SHALL focus mail questions on loop-specific decisions such as participant routes, message families, required payload fields, reply expectations, aggregation behavior, state or record effects, and whether any scheduler-like responsibility belongs in an on-tick skill.
+
+#### Scenario: Clarification asks about message family details
+- **WHEN** the intention source implies a participant handoff but does not define the message family details
+- **THEN** the clarify workflow asks about the sender, recipient, payload fields, reply expectation, and resulting loop state or record effect
+- **AND THEN** it does not ask the user to design Houmao mailbox transport mechanics
+
+#### Scenario: Tick behavior is separated from received-mail behavior
+- **WHEN** a loop needs aggregation, scheduling, reconciliation, completion checks, or “what now?” decisions after mail arrives
+- **THEN** the clarify workflow identifies whether that behavior belongs to an on-tick skill instead of one received-mail event handler
+",1,1,User annotated selected excerpts; full-file review not confirmed.,1,0
+29,b63db413ed84ddff,kniwase/WebComPy,openspec/changes/archive/2026-05-20-feat-virtual-dom/specs/elements/spec.md,openspec,"# Elements (Virtual DOM) (delta)
+
+## ADDED Requirements
+
+### Requirement: Rendering shall use a single unified code path in both environments
+
+All element types SHALL use the same `render()` → `_get_node()` → `_init_node()` → `_create_node()` call chain regardless of environment. On the browser, `_create_node()` SHALL delegate to `BrowserDOMPort.create_element()` which returns a `BrowserDOMNode`. On the server, `_create_node()` SHALL delegate to `ServerDOMPort.create_element()` which returns a `VirtualDOMNode`. All subsequent operations (attribute setting, child appending, event listener registration) SHALL work identically through the `DOMNode` Protocol on both implementations.
+
+#### Scenario: Rendering a div in the browser
+- **WHEN** `element.render()` is called in the browser
+- **THEN** `_create_node()` SHALL call `BrowserDOMPort.create_element(""div"")`
+- **AND** return a `BrowserDOMNode` wrapping a real JS DOM element
+- **AND** `_init_new_node()` SHALL set attributes and event listeners on the returned node
+
+#### Scenario: Rendering a div on the server
+- **WHEN** `element.render()` is called on the server
+- **THEN** `_create_node()` SHALL call `ServerDOMPort.create_element(""div"")`
+- **AND** return a `VirtualDOMNode` with `nodeName == ""DIV""`
+- **AND** `_init_new_node()` SHALL set attributes and event listeners on the returned node
+- **AND** no exception SHALL be raised
+
+### Requirement: AppDocumentRoot._init_node() shall work in both environments
+
+`AppDocumentRoot._init_node()` SHALL create a `DOMNode` in both browser and server environments. In the browser, it SHALL query the existing DOM via `DOMPort.query_selector()` for hydration. On the server, it SHALL create a `VirtualDOMNode` via `DOMPort.create_element()` with the mount element's tag and `id` attribute. No exception SHALL be raised in either environment.
+
+#### Scenario: Server-side AppDocumentRoot creates a virtual mount node
+- **WHEN** `AppDocumentRoot._init_node()` is called on the server
+- **THEN** a `VirtualDOMNode` SHALL be returned with the mount element's tag name
+- **AND** the node SHALL have an `id` attribute matching the selector
+- **AND** `__webcompy_node__` SHALL be `True`
+- **AND** no exception SHALL be raised
+
+#### Scenario: Browser-side AppDocumentRoot queries existing DOM
+- **WHEN** `AppDocumentRoot._init_node()` is called in the browser
+- **THEN** `DOMPort.query_selector(selector)` SHALL be called to find the mount element
+- **AND** prerendered attributes SHALL be cleaned up as before
+- **AND** hydration SHALL proceed as before
+
+## REMOVED Requirements
+
+### Requirement: Elements shall represent DOM nodes and compose into trees
+
+**Reason**: The dual rendering path (`_render()` for browser DOM, `_render_html()` for server HTML) is unified into a single `render()` entry point. The requirement that elements ""compose into trees"" and ""are renderable to browser DOM nodes or HTML strings"" (existing spec scenario) still holds — the change is that HTML rendering is now handled by `ServerDOMPort.render_html()` instead of per-element `_render_html()` methods.
+
+**Migration**: All element types remove their `_render_html()` methods. Callers use `ServerDOMPort.render_html(root_node)` instead. Existing HTML string tests should migrate to virtual DOM tree inspection or retain string comparison against `render_html()` output.
+",1,1,User annotated selected excerpts; full-file review not confirmed.,1,0
+30,c31d07f5afe60562,langoai/lango,openspec/changes/archive/2026-02-17-x402-blockchain-payment-integration/specs/x402-protocol/spec.md,openspec,"## ADDED Requirements
+
+### Requirement: X402 challenge parsing
+The system SHALL parse HTTP 402 responses by extracting payment parameters from headers: `X-Payment-Amount`, `X-Payment-Token`, `X-Payment-Recipient`, `X-Payment-Network`, `X-Payment-ChainId`.
+
+#### Scenario: Parse valid 402 response
+- **WHEN** an HTTP 402 response is received with payment headers
+- **THEN** a Challenge struct is returned with amount, tokenAddress, recipientAddress, network, and chainID
+
+#### Scenario: Missing required headers
+- **WHEN** an HTTP 402 response is missing `X-Payment-Amount` or `X-Payment-Recipient`
+- **THEN** an error is returned
+
+### Requirement: X402 payment proof header
+The system SHALL build an `X-PAYMENT` header containing a JSON payload with txHash, from address, and chainId for retrying the paid request.
+
+#### Scenario: Build payment header
+- **WHEN** `BuildPaymentHeader` is called with a PaymentPayload
+- **THEN** a JSON-encoded string suitable for the X-PAYMENT header is returned
+
+### Requirement: X402 interceptor with auto-pay limit
+The system SHALL provide an Interceptor that processes X402 challenges by making a payment through PaymentService, subject to a configurable `maxAutoPayAmount` limit.
+
+#### Scenario: Auto-pay within limit
+- **WHEN** an X402 challenge amount is below `maxAutoPayAmount`
+- **THEN** the payment is made automatically and the PaymentPayload is returned
+
+#### Scenario: Auto-pay exceeds limit
+- **WHEN** an X402 challenge amount exceeds `maxAutoPayAmount`
+- **THEN** an error is returned and no payment is made
+
+#### Scenario: Auto-intercept disabled
+- **WHEN** X402 auto-intercept is disabled in config
+- **THEN** challenges are not auto-paid and an error is returned
+",1,1,User annotated selected excerpts; full-file review not confirmed.,1,0

@@ -1,0 +1,2175 @@
+sample_id,file_url_sha16,repo_name,file_path,spec_tool,content,manual_requirements,manual_acceptance_criteria,notes,has_requirements,has_acceptance_criteria
+1,a30a4b2e5286339b,educlopez/ui-craft,.gemini/skills/ui-craft/references/spec.md,adhoc_other,"# Composition Spec
+
+Defines `.ui-craft/spec.md` — the durable ""what"" between brief (why) and build (how). Created by `/shape` Step 6, consumed by `/sddesign` and `/craft`. Sits beside `brief.md` in `.ui-craft/` and is committed to the repo.
+
+---
+
+## The Spec Format
+
+One file. Per-surface `## Surface: <name>` sections. Append-mostly — new surfaces add a new section; existing sections are only edited when a composition decision changes. No JSX, no component code — this is a design document, not implementation.
+
+Multiple surfaces coexist in a single file, just as a brief covers one project with multiple concerns in one place.
+
+---
+
+## Per-Surface Template
+
+Copy this block for each new surface. Fill every subsection — leave none empty or the acceptance bar is undefined.
+
+```markdown
+## Surface: <name>
+
+### Composition
+
+**Recipe:** `recipe-<type>.md` → <Variant name>
+**Why:** <one line citing the brief principle or constraint that drove this choice>
+
+### Layout skeleton
+
+Desktop
+┌──────────────────────────────────────────────┐
+│ [region]               [region]     [region] │
+├──────────────────────────────────────────────┤
+│  ┌────────────────┐   ┌───────────────────┐  │
+│  │ <content area> │   │ <content area>    │  │
+│  └────────────────┘   └───────────────────┘  │
+└──────────────────────────────────────────────┘
+
+Mobile
+┌──────────────────┐
+│ [region]   [☰]   │
+├──────────────────┤
+│  <content area>  │
+└──────────────────┘
+
+### Component inventory
+
+| Region | Component | Contract ref |
+|--------|-----------|--------------|
+| header | Nav bar | components.md → Nav bar |
+| hero | Headline + CTA | components.md → Buttons |
+| … | … | … |
+
+### State lattice
+
+| State | Required / Optional / N-A | Notes |
+|-------|--------------------------|-------|
+| idle | Required | default, data present |
+| loading | Required | skeletons mirror final layout |
+| empty | Required | first-run or no data |
+| error | Required | cause + recovery action |
+| partial | Optional — only if widgets can fail independently | |
+| conflict | N-A | no collaborative editing on this surface |
+| offline | Optional — only if writes are queued | |
+| success | Required | confirmation after primary action |
+
+See [state-design.md](state-design.md) for state contracts and CRAFT_LEVEL thresholds.
+
+### Acceptance bar
+
+Drawn from the recipe's acceptance criteria. All items must be green before build reports done.
+
+- [ ] <recipe checklist item 1>
+- [ ] <recipe checklist item 2>
+- [ ] <recipe checklist item 3>
+```
+
+---
+
+## How the Spec Gets Used
+
+**Discovery phase** — read `.ui-craft/spec.md` after `brief.md`. If the surface already has a spec section, it is the composition ground truth; do not re-derive from scratch.
+
+**Build phase** — `/craft <surface>` builds against the acceptance bar in the surface's spec section. Every item in the acceptance bar must be green before the build reports done.
+
+**Finalize phase** — `/finalize` verifies against the acceptance bar and the brief's learned constraints (§6). The acceptance bar is the surface-level definition of done; the brief's §6 constraints are the project-level floor.
+
+---
+
+## When to Update
+
+Update a spec section when any of these change:
+
+- **Composition changes** — different recipe variant selected.
+- **New surface** — append a new `## Surface: <name>` section. Never overwrite an existing section.
+- **Recipe swap** — the recipe file changed and the acceptance bar items shift.
+- **Learned constraint overrides a composition choice** — note it in the Composition subsection, citing the brief §6 entry.
+
+Append-mostly. When deprecating a composition choice within a surface, mark the old entry as:
+
+```markdown
+~~**Recipe:** [recipe-landing.md](recipe-landing.md) → Product-forward~~ — deprecated 2026-06-24, swapped to Message-forward per brief §6 constraint (no hero visuals).
+```
+
+Never delete past composition records — the spec is a log, not a config file.
+
+---
+
+## File Location and Git
+
+Commit `.ui-craft/spec.md` to the repo. It belongs in version control alongside the code it governs — losing it between sessions means losing the composition rationale.
+
+The `.ui-craft/` directory is the project's design decision store:
+
+```
+.ui-craft/
+├── brief.md      # why — principles, user, success metric
+├── spec.md       # what — chosen composition, layout, inventory, acceptance bar
+└── (tokens live in the project's own token files)
+```
+
+`brief.md` and `spec.md` are companions: the brief anchors principles; the spec records how those principles translated into a specific surface composition. When they conflict, the brief wins — a spec choice that violates a brief §6 constraint must be updated to comply.
+
+See `../SKILL.md` for routing and when to run `/sddesign` vs `/craft`.
+",1,0,User reviewed full specification and confirmed these labels.,0,0
+2,6c4e61aec28406bd,metorial/metorial,integrations/scheduleonce/docs/SPEC.md,docs_embedded,"Now let me get the full list of API resources available:Now I have enough information to write the specification.
+
+# Slates Specification for Scheduleonce
+
+## Overview
+
+ScheduleOnce (now part of OnceHub) is an online scheduling platform that allows businesses to automate appointment booking with prospects and customers. It provides booking calendars, booking pages, event types, team scheduling, and integrates with major calendar services and video conferencing tools. The platform exposes a REST API and webhooks for programmatic access to booking data and scheduling configuration.
+
+## Authentication
+
+ScheduleOnce uses API Key authentication. Every request must include the API key in the `API-Key` HTTP header, and all communication must occur over HTTPS.
+
+**Obtaining an API Key:**
+
+1. Log in to your OnceHub account, click the gear icon in the top right corner and select Account Integrations, then select the APIs & Webhooks tile. Your key is displayed at the top of the page.
+
+**Using the API Key:**
+
+Include the key in the `API-Key` header of every request:
+
+```
+GET /v2/bookings HTTP/1.1
+Host: api.oncehub.com
+API-Key: your-api-key-here
+Content-Type: application/json
+```
+
+The API key is automatically generated the first time you access the API Integrations section. It remains valid until you regenerate it or delete your account. You can regenerate the key at any time if it is compromised.
+
+There are no OAuth flows or scopes. The API key grants full access to the account's data.
+
+## Features
+
+### Booking Management
+
+Retrieve booking details including meeting times, guest details, and locations. Access a list of all bookings with filtering capabilities. You can request booking data that meets specific parameters and gather actionable data, including scheduling advanced reports and collecting contact information to keep your database or CRM up-to-date.
+
+- Filter bookings by starting time range, last updated time, status, and other parameters.
+- Booking data includes subject, duration, status, start time, location, virtual conferencing details, form submissions (name, email, phone, company, custom fields), and cancel/reschedule information.
+- Bookings can have statuses: requested, scheduled, rescheduled, completed, canceled, no_show.
+
+### Booking Calendars
+
+Manage Booking Calendars, which are the scheduling resources that define how meetings are offered to customers. Booking Calendars offer flexible meeting types including single-host, multi-host, and multi-guest setups for various scheduling needs.
+
+- Retrieve and manage Booking Calendar configurations.
+
+### Booking Pages (Classic)
+
+Access and manage data related to Booking Pages, which are the classic scheduling interface.
+
+- Retrieve Booking Page details, Master Pages, and Event Types associated with them.
+- This is the legacy interface; Booking Calendars are the newer equivalent.
+
+### Users and Teams
+
+The API provides access to users and teams as scheduling resources. Retrieve user and team information for your account, which is useful for understanding booking ownership and assignment.
+
+### Event Types
+
+The API provides access to Event Types, which represent different services or meeting types offered. Event types represent the different services you offer, each with configurable duration and pricing.
+
+### Webhook Management
+
+Webhook subscriptions can be created, deleted, and retrieved via the webhooks API. Subscriptions are configured with a POST URL and an array of user-specified event triggers. Multiple webhook subscriptions can be associated with the same account.
+
+- Each webhook subscription includes a secret for signature verification.
+
+## Events
+
+ScheduleOnce supports webhooks for real-time event-driven notifications. Webhook subscriptions are configured with a POST URL and an array of user-specified event triggers representing different booking lifecycle events. Multiple webhook subscriptions can be associated with the same OnceHub account.
+
+### Booking Events
+
+The following specific booking event triggers are available: `booking.scheduled`, `booking.rescheduled`, `booking.canceled_then_rescheduled`, `booking.canceled_reschedule_requested`, `booking.canceled`, `booking.completed`, `booking.no_show`.
+
+- **`booking.scheduled`**: Triggered when a booking is scheduled by a customer.
+- **`booking.rescheduled`**: Triggered when a customer reschedules a booking with the same user.
+- **`booking.canceled_then_rescheduled`**: Triggered when a customer cancels a booking with one user and reschedules with a different user.
+- **`booking.canceled_reschedule_requested`**: Triggered when a user requests to reschedule a booking.
+- **`booking.canceled`**: Triggered when a booking is canceled by either the customer or the user.
+- **`booking.completed`**: Triggered once the scheduled meeting end time has passed.
+- **`booking.no_show`**: Triggered if the user sets the status of the completed meeting to No-show.
+- **`booking`** (composite): Subscribing to this trigger will send notifications for all of the booking scenarios described above.
+
+### Conversation Events
+
+Webhooks for conversation events will contain the conversation object in the data payload. These cover lifecycle events from OnceHub's chatbot (ChatOnce) interactions.
+",1,0,User reviewed full specification and confirmed these labels.,0,0
+4,dac3799b72e78117,metorial/metorial,integrations/pendo/docs/SPEC.md,docs_embedded,"# Slates Specification for Pendo
+
+## Overview
+
+Pendo is a product analytics and in-app guidance platform. This integration uses
+the Pendo Engage API for product analytics resources, metadata, segments,
+reports, aggregation queries, and bulk deletion status. It also supports the
+server-side Track Event endpoint when the auth profile includes the app-specific
+Track Event shared secret.
+
+The practical control surface intentionally focuses on high-value Engage API
+workflows:
+
+- Visitor and account lookup plus custom metadata updates.
+- Guide, page, feature, track type, report, and segment discovery.
+- Individual guide, page, feature, and track type lookup.
+- Public visitor/account report retrieval, with CSV returned as a Slate
+  attachment.
+- API-created segment creation, update, deletion, visitor patching, and visitor
+  export.
+- Aggregation queries for analytics use cases.
+- Bulk deletion submission and status checks.
+- Integration key verification.
+- Server-side Track Event creation.
+
+The classic Feedback API, Data Sync credential rotation, Listen feedback
+management, and Conversations/agentic events are not exposed here because they
+are separate products, admin-only capabilities, or lower-value for the common
+Slate agent workflows covered by this integration.
+
+## Authentication
+
+Pendo Engage API requests use an integration key in the
+`x-pendo-integration-key` header. Integration keys are created in Pendo under
+Settings > Integrations > Integration Keys and can optionally have write access.
+
+Server-side Track Events use a separate app-specific Track Event shared secret.
+The shared secret is different from the Engage integration key and is available
+from the app details page in Pendo. This integration stores it as an optional
+auth output so normal Engage API tools can still run without it.
+
+## Regions
+
+The Engage API base URL follows the Pendo tenant region:
+
+- US: `https://app.pendo.io/api/v1`
+- EU: `https://app.eu.pendo.io/api/v1`
+- US1: `https://us1.app.pendo.io/api/v1`
+- Japan: `https://app.jpn.pendo.io/api/v1`
+- Australia: `https://app.au.pendo.io/api/v1`
+
+Track Events use matching data domains:
+
+- US: `https://data.pendo.io/data/track`
+- EU: `https://data.eu.pendo.io/data/track`
+- US1: `https://us1.data.pendo.io/data/track`
+- Japan: `https://data.jpn.pendo.io/data/track`
+- Australia: `https://data.au.pendo.io/data/track`
+
+## API Notes
+
+- Page, feature, guide, and track type single-object lookups use query
+  parameters such as `/page?id=pageId`, `/feature?id=featureId`,
+  `/guide?id=guideId`, and `/tracktype?id=trackTypeId`.
+- Page, feature, guide, and track type list endpoints support multi-app filters
+  with either `appId` or `expand=*`; tools reject both together.
+- Pendo's segment upload API creates API-managed segments from visitor IDs at
+  `/segment/upload`. Account IDs are not accepted by that endpoint.
+- Segment visitor export is asynchronous: start the export, poll status, then
+  retrieve CSV results. CSV results are returned through a Slate attachment.
+- Metadata bulk updates use `/metadata/:kind/custom/value?create=true` with the
+  documented array body shape.
+- Aggregation pipelines must begin with a `source` step.
+
+## Events
+
+Pendo webhooks can notify Slate about events such as guide display, track event
+received, NPS survey displayed/submitted, poll displayed/submitted, visitor
+created, account created, and visitor email unsubscribe. Webhooks are configured
+in Pendo under Settings > Integrations > Webhooks.
+",1,1,User annotated selected excerpts; full-file review not confirmed.,0,0
+5,c95ccbc4a5a4ed00,nexu-io/open-design,docs/spec.md,docs_embedded,"# Open Design — Product Spec
+
+**Status:** Draft v0.1 · 2026-04-24
+**Scope:** Product definition, scenarios, non-goals, high-level modules, and positioning against both [Anthropic's Claude Design][cd] and the existing open-source alternative ([Open CoDesign][ocod]).
+
+[cd]: https://x.com/claudeai/status/2045156267690213649
+[ocod]: https://github.com/OpenCoworkAI/open-codesign
+[guizang]: https://github.com/op7418/guizang-ppt-skill
+[multica]: https://github.com/multica-ai/multica
+[ccsw]: https://github.com/farion1231/cc-switch
+[acd]: https://github.com/VoltAgent/awesome-claude-design
+[piai]: https://github.com/badlogic/pi-mono/tree/main/packages/ai
+
+Other docs:
+- Architecture → [`architecture.md`](architecture.md)
+- Skills protocol → [`skills-protocol.md`](skills-protocol.md)
+- Agent adapters → [`agent-adapters.md`](agent-adapters.md)
+- Modes → [`modes.md`](modes.md)
+- Automations self-evolution → [`../specs/current/automation-self-evolution.md`](../specs/current/automation-self-evolution.md)
+- Run reliability optimization plan → [`../specs/current/run-reliability-optimization-plan.md`](../specs/current/run-reliability-optimization-plan.md)
+- References & credits → [`references.md`](references.md)
+- Roadmap → [`roadmap.md`](roadmap.md)
+
+---
+
+## 1. Product in one sentence
+
+> **A web app that turns natural-language briefs into editable, previewable design artifacts (prototypes, decks, templates, design systems) by orchestrating the code agent already installed on the user's machine.**
+
+## 2. Core bets (and why they're different)
+
+| # | Bet | [Anthropic Claude Design][cd] | [Open CoDesign][ocod] | OD |
+|---|---|---|---|---|
+| 1 | Where the product runs | claude.ai only | Local Electron app | **Next.js web app + local daemon + desktop loop** — `pnpm tools-dev`, Vercel web deploy |
+| 2 | Who owns the agent loop | Anthropic, closed | [Open CoDesign][ocod] itself, via [`pi-ai`][piai] | **The user's existing code agent CLI** (Claude Code, Codex, Devin for Terminal, Cursor Agent, Gemini CLI, OpenCode, OpenClaw); direct Anthropic API as fallback |
+| 3 | What ""design skills"" are | Proprietary internal tools | TypeScript modules baked into the app | **File-based skills** that follow Claude Code's `SKILL.md` spec — forkable, versionable, shareable, installable by symlink |
+| 4 | How design systems are authored | Implicit in prompt | N/A | **`DESIGN.md` files** following the [awesome-claude-design][acd] 9-section schema |
+| 5 | Extension point | Anthropic only | Custom PRs | **Drop a folder into `skills/`** — composable by third parties |
+
+The differentiation is not ""yet another design generator."" It is **an integration shell that refuses to own the agent, the model, or the skill catalog** — all three are external and pluggable.
+
+## 3. Target users
+
+- **Indie devs / designers** who already pay for one coding agent and don't want a second subscription or a second model router just to get design output.
+- **Design system maintainers** who want to codify their system as a `DESIGN.md` and have every skill respect it automatically.
+- **Skill authors** who want to publish a design skill (e.g. ""SaaS marketing page with glassmorphism"") and have it run inside any compatible agent without porting.
+- **Teams self-hosting AI tooling** who need a web deployment, not an Electron binary, and who need to keep keys in their own infra.
+
+## 4. User scenarios
+
+### S1 — ""Give me a prototype""
+User opens the web app, types *""Airbnb-style search page, use our internal design system""*, OD picks the `prototype-skill`, resolves the user's `DESIGN.md`, dispatches to Claude Code with both files plus the brief, streams tool calls into the UI, and renders the resulting HTML in an iframe preview. User clicks an element, drops a comment, the agent rewrites just that region.
+
+### S2 — ""Make me a deck""
+User says *""8-slide magazine-style pitch deck for my seed round""*. OD routes to `deck-skill` (a fork of [`guizang-ppt-skill`][guizang]). Output is a single-file HTML deck; preview is the deck itself with arrow-key navigation; export is PDF/PPTX.
+
+### S3 — ""Start from a template""
+User picks ""SaaS landing — Stripe-ish"" from a gallery. Template is a pre-filled artifact bundle plus a `DESIGN.md` reference. Agent only fills content; structure is already there. This is the fastest mode — useful for users who don't want to prompt at all.
+
+### S4 — ""Set up our design system""
+User uploads a screenshot, brand guide PDF, or Figma link. OD runs `design-system-skill` which produces a `DESIGN.md` following the 9-section format. That file is then referenced by every subsequent generation — prototypes, decks, templates all pick up the tokens.
+
+### S5 — ""Let the design agent evolve""
+User connects sources such as GitHub, Notion, Drive, Slack, or a local folder, then picks an Automation template like ""Ingest into memory tree,"" ""Extract design system,"" or ""Crystallize this run into a skill."" OD canonicalizes the source, optionally compresses it, proposes memory / skill / design-system changes, and only applies them after the configured review policy. Future agent runs consume those accepted nodes automatically.
+
+The first four scenarios map 1:1 to the four modes in [`modes.md`](modes.md).
+The fifth is the cross-product loop described in [`automation-self-evolution.md`](../specs/current/automation-self-evolution.md).
+
+## 5. High-level modules
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│                        Web App (Next.js)                         │
+│  chat · artifact tree · iframe preview · comment mode · exports  │
+└────────────┬─────────────────────────────────┬───────────────────┘
+             │ HTTP + SSE (/api/chat)          │ HTTPS (BYOK direct)
+┌────────────▼──────────────────┐     ┌────────▼─────────────────┐
+│   Local Daemon (od daemon)   │     │   Anthropic Messages API │
+│   · agent detection           │     │   (fallback when no CLI) │
+│   · skill registry            │     └──────────────────────────┘
+│   · artifact store            │
+│   · design-system resolver    │
+└────────────┬──────────────────┘
+             │ spawn / stdio / SDK
+┌────────────▼──────────────────────────────────────────────────┐
+│  Code Agent CLIs on user's machine (one or more of):          │
+│  Claude Code · Codex · Cursor Agent · Gemini CLI · OpenCode   │
+└───────────────────────────────────────────────────────────────┘
+```
+
+Module responsibilities:
+
+- **Web app** — chat UI, artifact tree, sandboxed iframe preview, comment mode, slider controls, export UI. Stateless; all state lives in the daemon or in the browser's IndexedDB for cloud deploys.
+- **Daemon** — long-running local process. Detects agents, registers skills, manages artifacts on disk, resolves the active design system, and brokers REST/SSE requests.
+- **Agent adapters** — one adapter per supported CLI; see [`agent-adapters.md`](agent-adapters.md).
+- **Skill registry** — scans `~/.claude/skills/`, `./skills/`, and `./.claude/skills/`; merges and exposes a typed catalog.
+- **Artifact store** — daemon-managed storage for generated files, version snapshots, and per-artifact metadata. Current data-path rules are not specified in this draft; contributors must read root `AGENTS.md` → **Daemon data directory contract** before documenting or changing storage paths.
+- **Design-system resolver** — loads the active `DESIGN.md`, injects it as skill context.
+- **Automations** — templates that orchestrate schedules, connectors, ingestion, memory updates, skill crystallization, design-system extraction, token compression, and review gates; source packets enter through the Automations page, `/api/automation-ingestions`, and `od automation source`, while evolution proposals are reviewable through `/api/automation-proposals` and `od automation proposal`.
+- **Memory / evolution store** — editable Markdown-backed memory tree exposed through Settings, `/api/memory/tree`, and `od memory tree`; accepted tree nodes feed future daemon and BYOK/API-mode agent prompts, and accepted proposals can write reviewed memory, skill, and design-system drafts into user-owned runtime roots.
+- **Preview renderer** — sandboxed iframe with vendored React + Babel for JSX artifacts; plain iframe for HTML; PDF via the daemon's headless Chrome.
+- **Export pipeline** — HTML (inlined), PDF, PPTX, ZIP, Markdown.
+
+## 6. Non-goals
+
+- **We do not ship a model router.** If the user's agent supports 20 providers, great. If it only supports Anthropic, that's the ceiling. We don't layer our own provider abstraction on top of someone else's.
+- **We do not ship a desktop app.** No Electron, no Tauri. The ""local"" story is a Next.js dev server + a Node daemon. If someone wants a tray icon, that's [`cc-switch`][ccsw]'s job, not ours.
+- **We do not reinvent the agent loop.** No custom tool-use harness, no bespoke context-manager. Everything goes through the detected agent's native loop.
+- **We do not maintain a skill marketplace in v1.** Skills are git URLs and local folders. A browsable UI is v2.
+- **We do not try to compete with Figma.** Output is code (HTML/JSX) and content (`DESIGN.md`, Markdown, PPTX), not editable vector canvases.
+- **We do not implement auth / billing / orgs in MVP.** Single-user, single-machine. Multi-user is post-v1 and optional.
+
+## 7. Why not just extend [Open CoDesign][ocod]?
+
+We seriously considered it. The concrete blockers:
+
+1. **It's Electron.** Porting to a web architecture requires ripping out ~40% of the code and rewriting the renderer/main IPC layer. At that point it's a rewrite.
+2. **It owns the agent loop.** [`pi-ai`][piai] is a perfectly fine provider abstraction, but it means every skill is written against `pi-ai`'s tool-use format — not against whatever Claude Code, Codex, or Cursor Agent natively speak. We can't reuse existing skills, and existing skills can't reuse us.
+3. **Skill format is proprietary.** Its 12 skills are TypeScript modules compiled into the app. A user cannot drop [`guizang-ppt-skill`][guizang] in and have it work; there's no `SKILL.md` loader.
+4. **No design system abstraction.** Design tokens live in prompts, not in a versioned file that can be shared across projects.
+
+We keep the good parts: comment mode, slider-emitted parameters, multi-frame preview, single-file HTML export, sandboxed iframe rendering. These are all UI ideas that are orthogonal to the agent layer and we'll absolutely borrow them. See [`references.md`](references.md) for the explicit borrow list.
+
+## 8. Positioning against Anthropic's [Claude Design][cd]
+
+We are **not** trying to out-feature [Claude Design][cd]. Claude Design has Anthropic's model team, internal tooling, and a rendering pipeline we can't match. What we offer instead:
+
+- **Self-hostable.** Run on your laptop, your Vercel, your k8s. Secrets never leave.
+- **BYO-agent.** If you're already paying for Cursor, that's your agent. If you've standardized on Codex inside your company, use Codex. No mandatory Anthropic subscription.
+- **Skills as files.** Version them in git. Fork them. Ship them to teammates as a repo. Run your team's branded deck skill without rebuilding a product.
+- **Design systems as files.** A `DESIGN.md` is an artifact you can review in a PR. Claude Design's ""design system"" lives in an ephemeral chat.
+
+In short: Claude Design is a product; OD is a **substrate**.
+
+## 9. Success criteria for v1
+
+- One developer can `git clone && corepack enable && pnpm install && pnpm tools-dev run web`, point at their Claude Code install, and produce a prototype in under 5 minutes.
+- A third party can author a skill in a separate git repo, publish it, and have a user install it by running `od skill add <git-url>` without touching OD's source.
+- A design system author can write a `DESIGN.md`, point OD at it, and have the style propagate across prototype / deck / template outputs.
+- Deploying to Vercel with a local daemon works end-to-end (the daemon is reachable via localhost tunnel or a user-provided URL).
+- Swapping the underlying agent from Claude Code to Codex requires zero skill changes.
+
+## 10. Open questions (to resolve before coding)
+
+- **Daemon ↔ Vercel bridge.** Do we ship a reverse-tunnel helper (like `cloudflared`), require the user to set one up, or punt to ""run locally for now""? My current lean: punt for MVP, helper in v1.
+- **Artifact versioning.** Git, or SQLite, or both? [Open CoDesign][ocod] uses SQLite; that's easier but less reviewable. This draft does not define the current daemon data path; root `AGENTS.md` → **Daemon data directory contract** is the mandatory source of truth.
+- **Comment mode on non-Claude-Code agents.** Claude Code supports surgical edits via its tool loop. Codex and Gemini CLI are less graceful. Do we degrade to ""regenerate whole file"" for weaker agents? Lean: yes, document clearly in the adapter table.
+- **Skill trust model.** Skills can shell out via the agent. We should at minimum warn on install, and probably sandbox the agent's cwd to the project directory. Claude Code's permission mode handles this for us if we use it; Codex is looser. Needs a per-adapter note.
+
+These go on the roadmap as Phase 0 discovery items.
+",1,1,User reviewed full specification and confirmed these labels.,0,0
+6,a409a2ce2caa567c,metorial/metorial,integrations/mopinion/docs/SPEC.md,docs_embedded,"Now I have enough information. Let me also check the API base URL and confirm filtering capabilities.
+
+# Slates Specification for Mopinion
+
+## Overview
+
+Mopinion is a user feedback platform for collecting, analyzing, and acting on feedback across web, mobile, and email channels. It provides feedback forms, surveys, and analytics dashboards. The Mopinion Data API allows programmatic access to feedback data, reports, datasets, and deployments.
+
+## Authentication
+
+Mopinion uses a **public key / private key** authentication scheme with HMAC-SHA256 signing.
+
+Credentials can be created via the Mopinion Suite at Integrations » Feedback API in the classic interface or in the Raspberry interface, provided your package includes API access.
+
+The authentication flow works as follows:
+
+1. **Obtain credentials**: You need a **public key** and a **private key** (also referred to as a signature token) from your Mopinion account.
+2. **Get a signature token**: A signature token is retrieved from the API for a specific private_key and public_key. When instantiating, a signature token is retrieved from the API and stored using your private_key and public_key.
+3. **Sign each request**: In each request, an HMAC signature will be created using SHA256-hashing, and encrypted with your signature_token. This HMAC signature is encoded together with the public_key. After this encryption, the token is set into the headers under the `X-Auth-Token` key.
+
+**Base URL**: `https://api.mopinion.com`
+
+**Required credentials**:
+
+- **Public Key**: Identifies your API client.
+- **Private Key**: Used together with the public key to retrieve a signature token, which is then used to generate HMAC-SHA256 signatures for each request.
+
+API credentials can optionally be restricted to a specific report.
+
+## Features
+
+### Account Information
+
+Retrieve details about your Mopinion account, including organization information and settings.
+
+### Deployments
+
+Manage deployments, including retrieving, adding, and deleting deployment configurations. Deployments represent the configurations that control how and where feedback forms are displayed (e.g., on websites or in mobile apps).
+
+### Reports
+
+Reports contain metadata such as name, description, language, creation date, and associated datasets. You can retrieve, add, update, and delete reports.
+
+### Datasets
+
+Datasets belong to reports and include properties like name, description, and data source. You can retrieve, add, update, and delete datasets. Datasets represent the structured collections of feedback data within a report.
+
+### Feedback Retrieval
+
+Retrieve feedback data from reports or datasets. Feedback can be filtered using various criteria:
+
+- Filters include date, rating (numeric), NPS (Net Promoter Score, 0-10), CES (Customer Effort Score, 1-5), CES inverse, GCR (Goal Completion Rate with options: no, partly, yes), and tags.
+
+### Fields
+
+Retrieve the field definitions (questions and metadata fields) configured for a given report or dataset. This is useful for understanding the structure of collected feedback data.
+
+## Events
+
+Mopinion supports **outgoing webhooks** that fire when new feedback is received.
+
+### Feedback Submission Webhooks
+
+As soon as feedback is received the webhook will be fired. You can define which questions and specific answers the webhook should fire.
+
+Configuration options:
+
+- **Data source**: Select the form/data source for which the webhook should send feedback.
+- **Endpoint**: Define the API endpoint where feedback should be sent. Multiple endpoints can be configured for the same webhook.
+- **Webhook type**: Built-in support for Slack, Rocket.Chat, Trello, and Asana. A general JSON payload option is also available for custom integrations.
+- **Parameters**: Choose the feedback fields to post (e.g., only scores and comments). The default is all parameters. You can specify parameters with an alias.
+- **Conditions**: You can define which questions and specific answers should trigger the webhook. Select the question(s), the operator for the condition, and the value. Multiple AND conditions can be combined. Examples include filtering by low scores, specific feedback text, device type, browser, or URL.
+- **Active/Inactive toggle**: Webhooks can be paused without deleting them.
+- Two modes are available: manually sent and automatically sent webhooks, which can be used separately or together.
+- Webhook security can be increased by validating the signature of incoming webhook payloads.
+",1,0,User reviewed full specification and confirmed these labels.,0,0
+7,e11bd2d7412b562b,facebook/openzl,src/openzl/codecs/sparse_num/spec.md,adhoc_other,"## Sparse Num Decoder Specification
+
+### Inputs
+
+The decoder for the `sparse_num` transform takes two numeric streams as input:
+
+1. `distances` -- dominant-symbol run lengths.
+2. `values` -- literal values.
+
+The `values` stream element width determines the output element width. It must be
+1, 2, 4, or 8 bytes. The dominant symbol and all literal values use this element
+width.
+
+Literal values may be equal to the dominant symbol. This is valid and
+unambiguous because each distance is interpreted relative to the next literal
+value, not relative to the next non-dominant value.
+
+The `distances` stream element width determines the maximum representable
+dominant-symbol run. It must be 1, 2, or 4 bytes. Distance values are interpreted
+as unsigned integers in the stream's element width. The decoder accepts any
+supported distance width, even when a narrower width would be sufficient to
+represent all distances.
+
+The number of distance elements must be equal to the number of literal value
+elements, or exactly one greater than the number of literal value elements. No
+other count relationship is valid.
+
+### Codec Header
+
+The codec header selects the dominant symbol.
+
+- If the codec header is empty, the dominant symbol is numeric value 0. The
+  `values` stream contains only literal values.
+- If the codec header is non-empty, its bytes are the dominant symbol encoded in
+  little-endian byte order. The header size must be no greater than the `values`
+  stream element width. Any missing high bytes are implicit zero. The `values`
+  stream contains only literal values.
+
+For example, dominant symbol `1` is encoded as `01`, dominant symbol `256` is
+encoded as `00 01`, and dominant symbol `0x123456` is encoded as `56 34 12`.
+
+### Decoding Algorithm
+
+Each distance is the number of dominant-symbol elements before a boundary. A
+boundary is either the next literal value or the end of the reconstructed stream.
+
+Let `numLiterals` be the number of elements in `values`, and `numDistances` be
+the number of elements in `distances`.
+
+- If `numDistances == numLiterals`, the reconstructed stream ends with the last
+  literal value.
+- If `numDistances == numLiterals + 1`, the final distance is the
+  dominant-symbol run to the end of the reconstructed stream. A final distance of
+  zero is valid and means the stream ends immediately after the last literal
+  value.
+
+The decoder computes the number of output elements as:
+
+```
+sum(distances) + numLiterals
+```
+
+The decoder then produces output as follows:
+
+1. Decode the dominant symbol from the codec header.
+2. For each literal index `i` in `[0, numLiterals)`:
+   1. Emit `distances[i]` copies of the dominant symbol.
+   2. Emit `values[i]`.
+3. If `numDistances == numLiterals + 1`, emit `distances[numLiterals]` copies of
+   the dominant symbol.
+
+The output size computation must be checked for integer overflow before
+allocating the output stream. Decoding must fail if the distance/value count
+relationship is invalid, if the codec header is larger than the value element
+width, if any stream has an unsupported element width, or if the computed output
+size cannot be represented.
+
+### Encoder Guidance
+
+This specification defines decoder behavior. Encoders are expected to choose an
+efficient, canonical representation, but the decoder must accept less efficient
+representations when they are unambiguous and otherwise valid.
+
+Encoders should use the narrowest distance width that can represent all emitted
+distances. Decoders must still accept any supported distance width.
+
+Encoders should normally omit literals equal to the dominant symbol and represent
+dominant-symbol values through distances. Encoders may still emit literals equal
+to the dominant symbol when doing so is useful, for example to split an otherwise
+unrepresentable dominant-symbol run while keeping distances limited to 32 bits.
+
+Encoders should use the shorter representation when the input ends with a
+literal value, omitting the final zero-length distance. Decoders must still
+accept `numDistances == numLiterals + 1` with a final zero distance.
+
+Encoders should use the canonical dominant-symbol header:
+
+- If the dominant symbol is 0, use an empty codec header.
+- Otherwise, encode the dominant symbol in little-endian byte order, using the
+  shortest non-empty byte sequence that represents it. The `values` stream
+  contains only literal values.
+
+Decoders must still accept unambiguous non-canonical representations, such as a
+non-empty codec header with trailing zero bytes.
+
+- Empty input is encoded as no distances and no literal values.
+- An all-dominant-symbol input of length `N > 0` is encoded as one distance with
+  value `N` and no literal values, when `N` fits in the selected distance width.
+- Longer dominant-symbol runs may be split by emitting a dominant-symbol literal
+  after the largest representable distance.
+- An input ending in a literal value has `numDistances == numLiterals`.
+- An input ending in one or more dominant-symbol values has
+  `numDistances == numLiterals + 1`.
+
+### Output
+
+The decoder produces one numeric stream. Its element width is the element width
+of `values`, and its element count is `sum(distances) + numLiterals`.
+",1,1,User reviewed full specification and confirmed these labels.,0,0
+8,0f79512d80da5414,microsoft/fluentui,packages/react-components/deprecated/react-infobutton/docs/Spec.md,docs_embedded,"# @fluentui/react-infobutton Spec
+
+Convergence epic issue: [#25062](https://github.com/microsoft/fluentui/issues/25062)
+
+## Background
+
+An InfoButton provides a way for users to get more information about a particular UI element. It is a button containing an icon that, when clicked, displays a Popover with the additional information. InfoButton may contain focusable items inside the Popover.
+
+Because the Popover isn't always visible, it should not contain information that people must know in order to complete the field.
+
+### Anatomy
+
+![Anatomy](../etc/images/anatomy.png)
+
+## Prior Art
+
+| Name                                                | library                                                                               | Notes                                                                                                    |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| IconButtonTooltip                                   | [Carbon Design System](https://www.carbondesignsystem.com/components/tooltip/usage)   | This is an example within the tooltip component.                                                         |
+| Tooltip with card appearance and general tooltip    | [EverGreen](https://evergreen.segment.com/components/tooltip)                         | This are examples within the tooltip component. This library doesn't use a button, instead just an icon. |
+| Input and guidance to add info button               | [Salesforce](https://www.lightningdesignsystem.com/components/input/)                 | This component lives within Input and shows how to build an info button instead.                         |
+| TextField with example on how to add an info button | [v8](https://developer.microsoft.com/en-us/fluentui#/controls/web/textfield)          | This is just an example and on how to implement it.                                                      |
+| ContextualHelp                                      | [React Spectrum](https://react-spectrum.adobe.com/react-spectrum/ContextualHelp.html) | It's a full component and uses a Popover instead of tooltip.                                             |
+
+#### Comparison with v0 and v8
+
+- v0 does not have an InfoButton component.
+- v8 does not have an InfoButton component, but does have a TextField component that has an example of how to add an info button to a TextField, see ""Prior Art"" section above for more details.
+
+## Sample Code
+
+```jsx
+<InfoButton info=""This is some additional information."" />
+```
+
+## API
+
+#### Props
+
+See (InfoButton.types.ts)[../src/components/InfoButton/InfoButton.types.ts] for more API details.
+
+## Structure
+
+_**Public**_
+
+```jsx
+<InfoButton
+  info={
+    <>
+      Popover above-start lorem ipsum dolor sit amet consectetur.
+      <Link href=""https://react.fluentui.dev"">Learn more</Link>
+    </>
+  }
+/>
+```
+
+_**Internal**_
+
+```jsx
+return (
+  <slots.popover {...(slotProps.popover as PopoverProps)}>
+    <PopoverTrigger>
+      <slots.root {...slotProps.root} />
+    </PopoverTrigger>
+    <slots.info {...slotProps.info} />
+  </slots.popover>
+);
+```
+
+_**DOM**_
+
+```html
+<button type=""button"" class=""fui-InfoButton"">
+  <!-- icon -->
+</button>
+
+<!-- on document.body -->
+<div role=""tooltip"" class=""fui-PopoverSurface fui-InfoButton__info"">
+  Popover above-start lorem ipsum dolor sit amet consectetur.
+  <a href=""https://react.fluentui.dev"">Learn more</a>
+</div>
+```
+
+## Migration
+
+There's no migration guide as `v0` and `v8` do not have an InfoButton component.
+
+## Behaviors
+
+> Note: The behavior will change when used in conjunction with the `Field` component. It is mentioned that when a form has many InfoButtons, it may be better to not make a full tab stop in the button. The idea is to have each field have a ""shortcut"" that will let you focus on the infobutton. This will be implemented by Field if needed.
+
+- _Component States_
+  - Popover open: The Popover is open and content visible.
+- _Interaction_
+  - _Keyboard_
+    - `Enter` or `Space` key: Opens the Popover.
+      - Focusable items in Popover: Focus is moved to the `PopoverSurface` and focusable items can be accessed by tabbing.
+      - No focusable items in Popover: Focus is moved to the `PopoverSurface`.
+      - `Escape` key: Closes the Popover.
+  - _Cursor_
+    - `Click`: Opens the Popover.
+    - `Click` outside of Popover: Closes the Popover.
+  - _Touch_
+    - `Tap`: Opens the Popover.
+    - `Tap` outside of Popover: Closes the Popover.
+  - _Screen readers_
+    - When focusing on the button, the screen reader should announce ""{label associated to} information button collapsed"".
+    - When the Popover is opened, the focus moves to the `PopoverSurface` and the screen reader announces the content of the `PopoverSurface` and ""note"" at the end.
+
+## Accessibility
+
+- `PopoverSurfaces`'s role is `note` and its `tabIndex` is set to `-1`.
+- The button's `aria-label` is `information`.
+- Tab order
+  - When tabbing through the page, the button should be a tab stop.
+  - When focused on the button, pressing `Enter` or `Space` should open the Popover.
+  - When the Popover is open, focus is moved to the `PopoverSurface`.
+  - When focused on the `PopoverSurface` or content within it, pressing `Escape` should close the Popover.
+
+## InfoButton vs. InfoIcon
+
+There are two use cases we want to tackle, covering these means covering the 80-90% of use cases:
+
+1. When the bubble has a few words and no interactive elements.
+2. When the bubble may have more than a few sentences and interactive elements.
+
+After considering the options, we've decided to have two controls that will cover these use cases. The first one will be InfoIcon which will cover the first use case and the second one will be InfoButton which will cover the second use case.
+
+### InfoIcon - Icon with a Tooltip
+
+- An InfoIcon is an icon that has a tooltip.
+- InfoIcons must keep the default cursor even when hovered.
+- InfoIcons are opened when hovered or focused.
+- InfoIcons do not move focus when opened.
+
+### InfoButton - InfoButton with a Popover
+
+- An InfoButton is a button that has a Popover attached to it.
+- InfoButtons must use the pointer cursor to show this is a button and will have a backplate to differenciate the icon vs button.
+- InfoButtons do not open when focused/hovered, instead they open on click/space/enter.
+- InfoButton's bubble can be dismissed by pressing Escape, clicking outside the bubble, moving focus away from the bubble, or clicking the button again.
+- InfoButton has role note and moves focus to the Popover's surface.
+
+## InfoButtonLabel and InfoIconLabel
+
+To avoid having accessibility issues, we will be providing these controls in the form of InfoIconLabel and InfoButtonLabel. These will provide an out of the box accessibility ready experience.
+",1,1,User annotated selected excerpts; full-file review not confirmed.,0,0
+9,6912d7bafca7b3da,ekicyou/areka,.kiro/specs/completed/phase2-m2-window-graphics/SPEC.md,specs_generic,"# Specification: Phase 2 Milestone 2 - WindowGraphics + Visual作成
+
+**Feature ID**: `phase2-m2-window-graphics`  
+**Created**: 2025-11-14  
+**Status**: Phase 0 - Initialization
+
+---
+
+## 📋 Overview
+
+ウィンドウ単位のグラフィックスリソース（WindowGraphics）とルートVisualを作成。CompositionTargetをhwndに紐付け、Visualをルートとして設定する。
+
+**位置づけ**: Phase 2の2番目のマイルストーン（〇2）
+
+---
+
+## 🎯 Purpose
+
+各ウィンドウに独立したグラフィックスリソースを提供し、DirectCompositionのVisualツリーのルートを確立する。
+
+---
+
+## 📊 Scope
+
+### 含まれるもの
+- `WindowGraphics`構造体の定義
+  - `composition_target: IDCompositionTarget`
+  - `device_context: ID2D1DeviceContext`
+- `Visual`コンポーネントの定義（WindowエンティティにアタッチOK）
+- `create_window_graphics`システム
+- `create_window_visual`システム
+- CompositionTargetのhwnd紐付け
+- VisualをTargetのルートとして設定（`SetRoot`）
+
+### 含まれないもの
+- 描画処理（Milestone 3で実装）
+- 子Visual管理（Milestone 4で実装）
+- Surface作成（Milestone 3で実装）
+
+---
+
+## ✅ Success Criteria
+
+- ✅ ウィンドウごとに`WindowGraphics`が存在
+- ✅ ウィンドウに`Visual`コンポーネントが存在
+- ✅ VisualがTargetに設定済み（`SetRoot`完了）
+- ✅ `Query<(&WindowHandle, &WindowGraphics, &Visual)>`で取得可能
+
+---
+
+## 📝 Implementation Elements
+
+- `WindowGraphics`構造体
+- `Visual`構造体（コンポーネント）
+- `create_window_graphics`システム
+- `create_window_visual`システム
+- COM APIラッパー:
+  - `IDCompositionTarget::SetRoot`
+  - `IDCompositionDevice::CreateTargetForHwnd`
+  - `IDCompositionDevice::CreateVisual`
+
+---
+
+## 🔄 Dependencies
+
+### 前提条件
+- Phase 1完了（WindowHandleコンポーネント）
+
+### 依存するマイルストーン
+- ✅ **Milestone 1完了が必須**: `phase2-m1-graphics-core` (GraphicsCore初期化)
+
+---
+
+## ➡️ Next Milestone
+
+このマイルストーン完了後:
+
+```bash
+/kiro-spec-requirements phase2-m3-first-rendering
+```
+
+**次**: `phase2-m3-first-rendering` - 初めての描画（●■▲）
+
+---
+
+## 📚 References
+
+- `.kiro/specs/brainstorming-next-features/MILESTONES.md` - マイルストーン全体像
+- `.kiro/specs/phase2-m1-graphics-core/` - 前提となるMilestone 1
+
+---
+
+## 🔄 Next Steps
+
+```bash
+/kiro-spec-requirements phase2-m2-window-graphics
+```
+
+---
+
+_Phase 0 (Initialization) completed. Ready for requirements phase._
+",1,1,User annotated selected excerpts; full-file review not confirmed.,0,0
+10,1079c6471c266350,metorial/metorial,integrations/bamboohr/docs/SPEC.md,docs_embedded,"Now let me get more details on the OAuth 2.0 flow and the API features:Now I have enough information to compose the specification.
+
+# Slates Specification for BambooHR
+
+## Overview
+
+BambooHR is a cloud-based human resources information system (HRIS) designed for small and medium-sized businesses. It enables management, monitoring, and optimization across various HR functions, such as employee performance, employee satisfaction, recruitment, onboarding, payment, benefits, and employee vacation periods. BambooHR provides an API for its services, allowing users to programmatically access and update records on the platform, including employee and company data, reports, time tracking, goals, and tasks.
+
+## Authentication
+
+BambooHR supports two authentication methods. All API requests are made to `https://{companyDomain}.bamboohr.com/api/`, where `{companyDomain}` is the subdomain specific to the company (e.g., if you access `https://mycompany.bamboohr.com`, your companyDomain is `mycompany`).
+
+### API Key (HTTP Basic Authentication)
+
+BambooHR uses Basic Authentication where the API key serves as the username and any arbitrary string (e.g., `x`) is used as the password. To generate an API key, users should log in and click their name in the lower left-hand corner of any page to access the user context menu, where an ""API Keys"" option will appear if they have sufficient permissions. The API key inherits the permission set of the user who created it — if a user doesn't have access to certain fields, the API key won't have access either.
+
+Example:
+
+```
+curl -u ""{API_KEY}:x"" ""https://{companyDomain}.bamboohr.com/api/v1/employees/directory""
+```
+
+### OAuth 2.0 (Authorization Code Flow)
+
+OAuth 2.0 is now supported as the primary authentication method for accessing the BambooHR API, replacing the legacy API key generation via the oidcLogin endpoint and aligning with modern security best practices. OAuth 2.0 enables support for granular scopes and token-based authentication flows.
+
+To use OAuth 2.0:
+
+1. Register an application in the [BambooHR Developer Portal](https://developers.bamboohr.com) to obtain a **Client ID** and **Client Secret**.
+2. Configure a **Redirect URI** in the Developer Portal.
+3. Direct the user to the authorization endpoint:
+   ```
+   https://{companyDomain}.bamboohr.com/authorize.php?request=authorize&state=new&response_type=code&scope={scopes separated by +}&client_id={clientId}&redirect_uri={redirectUri}
+   ```
+4. Exchange the authorization code for tokens at:
+   ```
+   POST https://{companyDomain}.bamboohr.com/token.php?request=token
+   ```
+   with `grant_type=authorization_code`, along with `client_id`, `client_secret`, `code`, and `redirect_uri`.
+
+The `refresh_token` field will only be returned if the `offline_access` scope was provided in the original authorization request. Access tokens expire after 3600 seconds and can be refreshed using the refresh token with `grant_type=refresh_token` at the same token endpoint.
+
+## Features
+
+### Employee Data Management
+
+Retrieve and manage employee information including name, email address, job title, department, personal information, job description, start date, and other job-related data. You can access individual employees by ID or retrieve employees in bulk with filtering, sorting, and field selection. Employees can be created and updated. Custom fields are supported, though fields in custom tables have some limitations.
+
+### Employee Directory
+
+Access company directory data including all employees' contact information and job titles. This provides a quick way to get an overview of the entire organization.
+
+### Tabular Data
+
+Manage employee data stored in table format (e.g., job history, compensation, education). Table rows can be added, updated, and deleted. You can filter to show only current employees or include future-dated employees.
+
+### Time Off Management
+
+There are two primary entities when dealing with time off: requests and history. Requests represent a request from an employee to take time off, and a request needs to be approved before it is recorded into the history. You can create, retrieve, and change the status of time off requests. You can also manage time off policies, view who's currently out, and retrieve time off balances and accrual information.
+
+### Time Tracking
+
+The Time Tracking API integrates directly with BambooHR timesheets. A separate Hours API exists for simply adding hours for time off accrual calculations and payroll purposes. You can manage clock-in/clock-out entries, timesheet hour entries, and time tracking projects.
+
+### Benefits Administration
+
+Retrieve and manage benefits information, including benefit deduction types, benefit plans, coverage details, and employee dependents.
+
+### Reports
+
+Generate reports on employee data, such as reports on employee turnover or performance. Both pre-defined company reports and custom reports (with user-specified fields) are supported. Reports can be generated in multiple formats (CSV, PDF, JSON, XML).
+
+### Goals and Performance
+
+Manage employee goals, including creating, updating, closing, and tracking progress on goals. You can view goal status counts, add comments, share goals with other employees, and align goals with organizational objectives.
+
+### Training
+
+Manage employee training types and records. You can create and update training types, add training records for employees, and track training completion and due dates.
+
+### Applicant Tracking (ATS)
+
+Manage job listings, applications, and candidate statuses. Access application details and manage the recruitment pipeline.
+
+### Employee and Company Files
+
+Upload, download, and manage files associated with individual employees or the company as a whole. Files can be organized into categories.
+
+### Employee Photos
+
+Upload and retrieve employee photos.
+
+### Account Information
+
+Access company-level metadata such as field definitions, list values, and table structures.
+
+## Events
+
+BambooHR supports webhooks to notify external services when employee data changes. There are two types of webhooks: Global Webhooks (configured by an admin in BambooHR Account Settings) and Permissioned Webhooks (created programmatically via the API, tied to the access level of the creating user).
+
+### Employee Data Changes
+
+Webhooks notify you when certain actions occur within your BambooHR account — when a specified event happens, like an update to employee information, BambooHR sends an HTTP POST request containing relevant data to a URL you specify.
+
+- **Actions tracked:** Created, Updated, and Deleted actions are supported. For Created and Deleted actions, the payload contains empty changedFields; the Updated action tells consumers what fields have changed.
+- **Field monitoring:** You can specify which fields to monitor and what fields to POST when those changes occur. Both standard fields and custom fields can be monitored. Fields in custom tables are not currently supported.
+- **Payload configuration:** You can configure which fields will be posted by the webhook and customize field names in the payload.
+- **Frequency control:** Users can specify a schedule for when webhooks should fire and limit how often a webhook will fire by setting a maximum number of requests per interval.
+- **Security:** BambooHR uses a private secure key to sign webhook requests using SHA-256 HMAC, allowing your receiving application to verify that the request genuinely originated from BambooHR. BambooHR will only send webhook payloads to HTTPS URLs; HTTP is not supported.
+- **Permissioned Webhooks** are managed entirely via API (create, update, delete, list, view logs). They are tied to the access level of the user who created them, meaning the webhook can only monitor fields and send data that the specific user has permission to access.
+",1,1,User annotated selected excerpts; full-file review not confirmed.,0,0
+11,af16a5308a79cb41,anton-abyzov/specweave-umb,.specweave/increments/_archive/0120-ado-jira-feature-parity-analysis/spec.md,specweave,"---
+increment: 0120-ado-jira-feature-parity-analysis
+project: specweave
+title: ADO vs JIRA Feature Parity Analysis
+type: analysis
+priority: P2
+status: completed
+completedAt: 2025-12-07
+---
+
+# ADO vs JIRA Feature Parity Analysis
+
+## Overview
+
+This increment identifies and documents gaps between Azure DevOps (ADO) and JIRA integrations in SpecWeave. The goal is to ensure **complete feature parity** - everything supported by ADO should also be supported by JIRA.
+
+## Gap Analysis Summary
+
+### Legend
+- ✅ **Parity** - Both ADO and JIRA support this equally
+- ⚠️ **Partial** - JIRA has feature but missing some ADO capabilities
+- ❌ **Missing** - JIRA lacks this feature entirely (needs implementation)
+- 🟡 **ADO Missing** - ADO lacks feature that JIRA has
+
+---
+
+## 1. COMMANDS COMPARISON
+
+| Feature | ADO | JIRA | Status | Gap Details |
+|---------|-----|------|--------|-------------|
+| **Sync (two-way)** | `/specweave-ado:sync` | `/specweave-jira:sync` | ✅ | Both support bidirectional |
+| **Push** | `/specweave-ado:push` | `/specweave-jira:push` | ✅ | Both support git-like push |
+| **Pull** | `/specweave-ado:pull` | `/specweave-jira:pull` | ✅ | Both support git-like pull |
+| **Create** | `/specweave-ado:create` | ❌ Missing | ❌ | **GAP: JIRA needs `/specweave-jira:create` command** |
+| **Close** | `/specweave-ado:close` | ❌ Missing | ❌ | **GAP: JIRA needs `/specweave-jira:close` command** |
+| **Status** | `/specweave-ado:status` | ❌ Missing | ❌ | **GAP: JIRA needs `/specweave-jira:status` command** |
+| **Clone Repos** | `/specweave-ado:clone` | N/A | ✅ | N/A for JIRA (no repo concept) |
+| **Import Areas** | `/specweave-ado:import-areas` | `/specweave-jira:import-boards` | ✅ | Equivalent concept mapping |
+| **Import Projects** | `/specweave-ado:import-projects` | `/specweave-jira:import-projects` | ✅ | Both support post-init import |
+| **Reconcile** | ❌ Missing | ❌ Missing | ❌ | **GAP: Both need reconcile (GitHub has it)** |
+| **Cleanup Duplicates** | ❌ Missing | ❌ Missing | ❌ | **GAP: Both need duplicate cleanup (GitHub has it)** |
+
+---
+
+## 2. EXTERNAL ITEM IMPORT
+
+| Feature | ADO | JIRA | Status | Gap Details |
+|---------|-----|------|--------|-------------|
+| **E-suffix convention** | ✅ Full support | ⚠️ Partial | ⚠️ | JIRA importer may not consistently apply E-suffix |
+| **Pagination (large datasets)** | ✅ WIQL date-based | ⚠️ JQL basic | ⚠️ | ADO handles 100K+ items; JIRA pagination less robust |
+| **Parent item recovery** | ✅ Auto-fetch missing parents | ❌ No | ❌ | **GAP: JIRA should fetch missing Epic parents after pagination** |
+| **Process template detection** | ✅ Agile/Scrum/CMMI/SAFe | ❌ No | ❌ | **GAP: JIRA should detect project template type** |
+| **Work item type mapping** | ✅ Comprehensive | ⚠️ Basic | ⚠️ | ADO maps Capability→Epic→Feature→Story→Task chain |
+| **Three-tier fetching** | ✅ Count→Paginated→Full | ⚠️ Two-tier | ⚠️ | JIRA lacks optimized count-first approach |
+| **Stale item detection** | ✅ 60-day threshold | ✅ Configurable | ✅ | Both support |
+| **Tag filtering** | ✅ WIQL tags | ✅ JQL labels | ✅ | Equivalent |
+| **Time range filtering** | ✅ Default 3 months | ⚠️ Unclear | ⚠️ | **GAP: Verify JIRA has consistent time range defaults** |
+
+---
+
+## 3. SYNC ARCHITECTURE
+
+| Feature | ADO | JIRA | Status | Gap Details |
+|---------|-----|------|--------|-------------|
+| **Bidirectional sync** | ✅ Full | ✅ Full | ✅ | Both support |
+| **Conflict resolution** | ✅ External wins | ✅ External wins | ✅ | Same strategy |
+| **Living docs sync (--all)** | ✅ Batch fetch | ⚠️ Unclear | ⚠️ | **GAP: Verify JIRA supports `--all` flag for full sync** |
+| **Project-scoped sync** | ✅ `--project X` | ⚠️ Unclear | ⚠️ | **GAP: Verify JIRA supports `--project` flag** |
+| **Feature hierarchy sync** | ✅ `--feature FS-042` | ⚠️ Unclear | ⚠️ | **GAP: Verify JIRA supports `--feature` flag** |
+| **Multi-project routing** | ✅ Area path based | ✅ Board based | ✅ | Different mechanisms, same result |
+| **Sync modes** | ✅ two-way/to-ado/from-ado | ✅ two-way/to-jira/from-jira | ✅ | Both support |
+| **Rate limiting** | ✅ Implemented | ✅ Implemented | ✅ | Both handle |
+| **Sync hooks** | ✅ post-task-completion | ⚠️ Documented but unclear | ⚠️ | **GAP: Verify JIRA has working post-task-completion hook** |
+
+---
+
+## 4. PERMISSION HANDLING
+
+| Feature | ADO | JIRA | Status | Gap Details |
+|---------|-----|------|--------|-------------|
+| **canUpdateExternalItems** | ✅ Full gate | ✅ Full gate | ✅ | Both enforce |
+| **canUpdateStatus** | ✅ Separate permission | ⚠️ Unclear | ⚠️ | **GAP: Verify JIRA respects canUpdateStatus separately** |
+| **canUpsertInternalItems** | ✅ Supported | ⚠️ Unclear | ⚠️ | **GAP: Verify JIRA supports this permission** |
+| **Permission gate library** | ✅ `ado-permission-gate.ts` | ❌ Missing | ❌ | **GAP: JIRA needs dedicated permission gate module** |
+| **Helpful error messages** | ✅ Clear guidance | ⚠️ Basic | ⚠️ | ADO provides actionable suggestions |
+| **Read-only fallback** | ✅ Auto-suggest | ⚠️ Unclear | ⚠️ | **GAP: JIRA should suggest read-only when write denied** |
+
+---
+
+## 5. INCREMENT GENERATION
+
+| Feature | ADO | JIRA | Status | Gap Details |
+|---------|-----|------|--------|-------------|
+| **E-suffix for external** | ✅ Uses `isExternal: true` | ⚠️ Unclear | ⚠️ | **GAP: Verify JIRA uses IncrementNumberManager correctly** |
+| **Feature ID derivation** | ✅ Auto from increment | ✅ Auto from increment | ✅ | Both use `feature-id-derivation.ts` |
+| **Metadata external_sync** | ✅ `external_sync.ado.*` | ✅ `external_ids.jira.*` | ⚠️ | **GAP: Inconsistent naming (external_sync vs external_ids)** |
+| **Profile storage** | ✅ `external_sync.ado.profile` | ⚠️ Unclear | ⚠️ | **GAP: Verify JIRA stores profile in metadata** |
+| **Bidirectional links** | ✅ Stored in metadata | ✅ Stored in metadata | ✅ | Both support |
+
+---
+
+## 6. 2-LEVEL STRUCTURE (Multi-Project)
+
+| Feature | ADO | JIRA | Status | Gap Details |
+|---------|-----|------|--------|-------------|
+| **Structure detection** | ✅ `structure-level-detector.ts` | ✅ Same | ✅ | Shared utility |
+| **project: field** | ✅ Mandatory | ✅ Mandatory | ✅ | Both enforce |
+| **board: field** | ✅ Mandatory for 2-level | ✅ Mandatory for 2-level | ✅ | Both enforce |
+| **Area path mapping** | ✅ `areaPathMapping` config | N/A | ✅ | ADO-specific |
+| **Board mapping** | N/A | ✅ `boardMapping` config | ✅ | JIRA-specific |
+| **Granularity selection** | ✅ top-level/two-level/full-tree | ⚠️ Unclear | ⚠️ | **GAP: Verify JIRA supports granularity selection** |
+| **Auto-suggest granularity** | ✅ Based on structure | ⚠️ Unclear | ⚠️ | **GAP: JIRA should auto-suggest based on project count** |
+
+---
+
+## 7. PROFILE RESOLUTION
+
+| Feature | ADO | JIRA | Status | Gap Details |
+|---------|-----|------|--------|-------------|
+| **Increment-specific profile** | ✅ metadata → profile | ⚠️ Unclear | ⚠️ | **GAP: Verify JIRA checks increment metadata first** |
+| **Global active profile** | ✅ config → activeProfile | ✅ config → activeProfile | ✅ | Both support |
+| **Multi-org PATs** | ✅ `AZURE_DEVOPS_PAT_{ORG}` | ❌ Missing | ❌ | **GAP: JIRA needs `JIRA_API_TOKEN_{DOMAIN}` support** |
+| **Profile resolver library** | ✅ `ado-profile-resolver.ts` | ❌ Missing | ❌ | **GAP: JIRA needs dedicated profile resolver** |
+| **Error on no profile** | ✅ Clear error + guidance | ⚠️ Unclear | ⚠️ | **GAP: Verify JIRA fails gracefully with guidance** |
+
+---
+
+## 8. AGENTS & SKILLS
+
+| Feature | ADO | JIRA | Status | Gap Details |
+|---------|-----|------|--------|-------------|
+| **Manager agent** | ✅ `ado-manager` | ✅ `jira-manager` | ✅ | Both have |
+| **Sync judge agent** | ✅ `ado-sync-judge` | ❌ Missing | ❌ | **GAP: JIRA needs sync judge for conflict decisions** |
+| **Multi-project mapper** | ✅ `ado-multi-project-mapper` | ❌ Missing | ❌ | **GAP: JIRA needs multi-project mapper agent** |
+| **Sync skill** | ✅ `ado-sync` | ✅ `jira-sync` | ✅ | Both have |
+| **Resource validator skill** | ✅ `ado-resource-validator` | ✅ `jira-resource-validator` | ✅ | Both have |
+| **Mapper skill** | ✅ `specweave-ado-mapper` | ✅ `specweave-jira-mapper` | ✅ | Both have |
+
+---
+
+## 9. UNIQUE ADO FEATURES (JIRA MISSING)
+
+1. **Repository Cloning** (`/specweave-ado:clone`)
+   - N/A for JIRA (no repo concept) - Not a gap
+
+2. **Process Template Detection**
+   - ADO detects Agile/Scrum/CMMI/Basic/SAFe
+   - **GAP: JIRA should detect Scrum vs Kanban vs Company-managed**
+
+3. **Hierarchy Mapping by Template**
+   - ADO: SAFe Capability→Epic→Feature→Story→Task
+   - **GAP: JIRA needs template-aware hierarchy (Scrum vs Kanban)**
+
+4. **Organization-Specific PATs**
+   - ADO: `AZURE_DEVOPS_PAT_{ORG}`
+   - **GAP: JIRA needs `JIRA_API_TOKEN_{DOMAIN}`**
+
+5. **Dedicated Permission Gate**
+   - ADO: `ado-permission-gate.ts`
+   - **GAP: JIRA needs `jira-permission-gate.ts`**
+
+---
+
+## 10. UNIQUE GITHUB FEATURES (BOTH MISSING)
+
+Both ADO and JIRA are missing these GitHub features:
+
+1. **Three-Phase Duplicate Detection**
+   - GitHub: Detection → Verification → Reflection
+   - **GAP: Both ADO and JIRA need duplicate prevention**
+
+2. **Reconcile Command**
+   - GitHub: `/specweave-github:reconcile`
+   - **GAP: Both need reconcile for drift detection**
+
+3. **Cleanup Duplicates Command**
+   - GitHub: `/specweave-github:cleanup-duplicates`
+   - **GAP: Both need cleanup mechanism**
+
+4. **Four Sync Strategies**
+   - GitHub: project-per-spec, team-board, centralized, distributed
+   - **GAP: ADO and JIRA only support subset**
+
+5. **Cross-Team Detection**
+   - GitHub: Auto-detects cross-team specs
+   - **GAP: ADO and JIRA lack cross-team awareness**
+
+---
+
+## Acceptance Criteria
+
+- [x] **AC-0120-01**: Document all command gaps between ADO and JIRA
+- [x] **AC-0120-02**: Identify missing JIRA commands (create, close, status)
+- [x] **AC-0120-03**: Analyze external item import differences
+- [x] **AC-0120-04**: Compare permission handling completeness
+- [x] **AC-0120-05**: Verify E-suffix consistency across both platforms
+- [x] **AC-0120-06**: Document multi-project/2-level structure parity
+- [x] **AC-0120-07**: Identify missing JIRA agents (sync-judge, multi-project-mapper)
+- [x] **AC-0120-08**: Create prioritized remediation backlog
+
+---
+
+## Implementation Status (v0.33.0)
+
+### P1 Gaps RESOLVED:
+
+| Gap | Solution | File Created |
+|-----|----------|--------------|
+| GAP-001 | `/specweave-jira:create` command | `plugins/specweave-jira/commands/create.md` |
+| GAP-002 | `/specweave-jira:close` command | `plugins/specweave-jira/commands/close.md` |
+| GAP-003 | `/specweave-jira:status` command | `plugins/specweave-jira/commands/status.md` |
+| GAP-004 | `JiraPermissionGate` class | `plugins/specweave-jira/lib/jira-permission-gate.ts` |
+| GAP-005 | `JiraProfileResolver` class | `plugins/specweave-jira/lib/jira-profile-resolver.ts` |
+
+### P2 Gaps RESOLVED:
+
+| Gap | Solution | File Created |
+|-----|----------|--------------|
+| GAP-008 | Multi-org token support | `src/integrations/jira/jira-token-provider.ts` |
+| GAP-010 | Standardized to `external_sync.jira.*` | Updated reference docs |
+
+### P2 Gaps REMAINING:
+
+| Gap | Status | Notes |
+|-----|--------|-------|
+| GAP-006 | Pending | JIRA sync-judge agent (future increment) |
+| GAP-007 | Pending | JIRA multi-project-mapper agent (future increment) |
+| GAP-009 | Pending | Parent item recovery in importer (future increment) |
+
+### P3 Gaps (Future Work):
+
+All P3 gaps require separate increments for GitHub-style features.
+
+---
+
+## Priority Remediation Backlog
+
+### P1 - Critical (Missing Core Features)
+
+| ID | Gap | Impact | Effort |
+|----|-----|--------|--------|
+| GAP-001 | JIRA missing `/specweave-jira:create` | Cannot create JIRA issues from SpecWeave | Medium |
+| GAP-002 | JIRA missing `/specweave-jira:close` | Cannot close JIRA issues on completion | Medium |
+| GAP-003 | JIRA missing `/specweave-jira:status` | No quick status check | Low |
+| GAP-004 | JIRA missing permission gate module | Inconsistent permission handling | Medium |
+| GAP-005 | JIRA missing profile resolver module | May pick wrong profile | Medium |
+
+### P2 - Important (Feature Gaps)
+
+| ID | Gap | Impact | Effort |
+|----|-----|--------|--------|
+| GAP-006 | JIRA missing sync-judge agent | No automated conflict decisions | High |
+| GAP-007 | JIRA missing multi-project-mapper agent | Manual multi-project routing | High |
+| GAP-008 | JIRA needs multi-org token support | Can't work with multiple JIRA instances | Low |
+| GAP-009 | JIRA missing parent item recovery | May miss parent Epics in import | Medium |
+| GAP-010 | Inconsistent metadata naming | Confusion between `external_sync` vs `external_ids` | Low |
+
+### P3 - Enhancement (From GitHub)
+
+| ID | Gap | Impact | Effort |
+|----|-----|--------|--------|
+| GAP-011 | Both missing duplicate detection | Risk of duplicate issues | High |
+| GAP-012 | Both missing reconcile command | No drift detection | Medium |
+| GAP-013 | Both missing cleanup-duplicates | Manual duplicate cleanup | Medium |
+| GAP-014 | JIRA missing process template detection | No template-aware behavior | Medium |
+| GAP-015 | Both lack cross-team detection | Manual cross-team coordination | High |
+
+---
+
+## Implementation Notes
+
+### For JIRA Create Command
+```typescript
+// plugins/specweave-jira/commands/create.md
+// Mirror ADO create command structure:
+// 1. Check canUpdateExternalItems permission
+// 2. Resolve profile (increment-specific or global)
+// 3. Read spec.md for title/description
+// 4. Create Epic via JIRA API
+// 5. Store Epic key in metadata.json
+// 6. Add initial comment with spec summary
+```
+
+### For JIRA Permission Gate
+```typescript
+// plugins/specweave-jira/lib/jira-permission-gate.ts
+// Mirror ado-permission-gate.ts:
+// - validateSyncPermissions(operation: 'push' | 'pull' | 'create' | 'close')
+// - Return { allowed: boolean, reason?: string, suggestion?: string }
+// - Suggest read-only alternative when write denied
+```
+
+### For Multi-Org Token Support
+```bash
+# .env support for multiple JIRA instances:
+JIRA_API_TOKEN_ACME=xyz...
+JIRA_API_TOKEN_CORP=abc...
+JIRA_API_TOKEN=default...  # Fallback
+
+# Resolution priority:
+# 1. JIRA_API_TOKEN_{DOMAIN} (normalized, e.g., ACME for acme.atlassian.net)
+# 2. JIRA_API_TOKEN (default)
+```
+
+---
+
+## Related Increments
+
+- 0081-ado-repo-cloning (reference for clone command)
+- 0032-github-sync-architecture (reference for sync strategies)
+- 0060-external-item-import (original import design)
+
+## References
+
+- [ADO Plugin](../../../plugins/specweave-ado/)
+- [JIRA Plugin](../../../plugins/specweave-jira/)
+- [GitHub Plugin](../../../plugins/specweave-github/)
+- [Feature ID Derivation](../../../src/utils/feature-id-derivation.ts)
+- [Structure Level Detector](../../../src/utils/structure-level-detector.ts)
+",1,1,User reviewed full specification and confirmed these labels.,0,1
+12,a8b95d5cfd17aef3,kalamdb/KalamDB,specs/018-cross-raft-group-ordering/spec.md,speckit,"# 018 — Unified Meta Group + Meta→Data Watermarking
+
+## Summary
+
+KalamDB currently uses multiple independent Raft groups. During node rejoin/catch-up, a data group can apply DML before the metadata it depends on has been applied locally (tables/users/storages/jobs). This manifests as “Provider NOT FOUND”/missing schema errors and can lead to dropped writes.
+
+This spec locks in a single approach:
+1. **Combine all system metadata Raft groups into one**: merge MetaSystem + MetaUsers + MetaJobs into a single `Meta` group.
+2. **Watermark Meta→Data ordering**: every data command includes `required_meta_index: u64` captured from the `Meta` group at proposal time; followers buffer data commands until local `Meta` has applied at least that index.
+
+## Goals
+
+- Prevent any data apply that depends on metadata not yet applied locally.
+- Ensure a rejoining node can safely catch up without dropping writes.
+- Keep the mechanism simple: a single `u64` watermark (`required_meta_index`).
+
+## Non-Goals
+
+- Cross-data-group ordering (e.g., between two user shards).
+- Global transactions spanning metadata + multiple data shards.
+
+## Problem
+
+With separate Raft logs, apply order across groups is undefined on followers during catch-up.
+
+Example:
+
+```
+Leader timeline:
+  Meta:  CREATE USER alice         (meta log index 100)
+  Meta:  CREATE TABLE alice.orders (meta log index 101)
+  Data:  INSERT alice.orders ...   (data log index 50)
+
+Follower B rejoins:
+  - Data shard replays faster and hits data index 50 first
+  - Apply fails because local Meta is still < 101
+  - Without protection: write is lost or becomes inconsistent
+```
+
+## Design
+
+### 1) Unified `Meta` Raft Group
+
+Replace the three metadata groups with one totally-ordered log.
+
+**Group count** becomes: 1 (Meta) + 32 (DataUserShard) + 1 (DataSharedShard) = **34**.
+
+Sketch:
+
+```rust
+// kalamdb-raft/src/group_id.rs
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum GroupId {
+    /// Unified metadata group (replaces MetaSystem + MetaUsers + MetaJobs)
+    Meta,
+    DataUserShard(u32),
+    DataSharedShard(u32),
+}
+```
+
+All metadata commands become part of a single `MetaCommand` enum (schema + users + jobs). The key property is: **every metadata change has a single, monotonically increasing applied index** (`meta_index`).
+
+### 2) The Watermark: `required_meta_index: u64`
+
+Every data command carries a “watermark” which is simply the `Meta` group’s last applied index on the leader at the time the data command was proposed.
+
+**Proposal rule (leader):**
+
+1. Read `meta_index = Meta.last_applied_index()`.
+2. Set `required_meta_index = meta_index` inside the data command.
+3. Propose the data command to the target data shard.
+
+Sketch:
+
+```rust
+// in RaftExecutor (leader path)
+
+pub async fn execute_user_data(&self, mut cmd: UserDataCommand) -> Result<DataResponse, RaftError> {
+    let meta_index = self.manager.current_meta_index();
+    cmd.set_required_meta_index(meta_index);
+    self.manager.propose_user_data(self.compute_user_shard(&cmd), encode(&cmd)?).await?
+}
+```
+
+**Command shape:**
+
+```rust
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum UserDataCommand {
+    Insert {
+        required_meta_index: u64,
+        table_id: TableId,
+        user_id: UserId,
+        rows_data: Vec<u8>,
+    },
+    // Update/Delete/RegisterLiveQuery/... also carry required_meta_index
+}
+```
+
+### 3) Apply Rule on Followers: buffer until Meta catches up
+
+Each data state machine checks whether local meta is “fresh enough” before applying.
+
+**Apply rule (follower):**
+
+- If `Meta.last_applied_index() >= required_meta_index`: apply immediately.
+- Else: buffer the command (do not call the provider/applier yet).
+
+This must apply to both:
+- `DataUserShard(0..31)`
+- `DataSharedShard(0)`
+
+**Important detail (Raft correctness):** buffering is still an *apply* of the Raft entry.
+
+- The data state machine must store the command in its own durable state (the pending buffer persisted in the same Raft partition).
+- After that, it is correct for the data state machine to advance its `last_applied_index` because its state now reflects the entry.
+- The *provider side effects* (calling table providers, writing row batches, etc.) are deferred until the watermark is satisfied.
+
+### 4) Pending Buffer + Drain
+
+Data groups maintain a pending queue keyed by `required_meta_index` so they can efficiently drain commands as meta advances.
+
+```rust
+use std::collections::BTreeMap;
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct PendingCommand {
+    pub log_index: u64,
+    pub log_term: u64,
+    pub required_meta_index: u64,
+    pub command_bytes: Vec<u8>,
+}
+
+pub struct PendingBuffer {
+    by_required_meta: parking_lot::RwLock<BTreeMap<u64, Vec<PendingCommand>>>,
+}
+
+impl PendingBuffer {
+    pub fn drain_satisfied(&self, current_meta_index: u64) -> Vec<PendingCommand> {
+        // drain all keys <= current_meta_index
+        // (implementation omitted)
+        Vec::new()
+    }
+}
+```
+
+**Drain trigger:** when `Meta` applies a new entry, data shards should attempt to drain.
+
+Implementation detail: use a `MetadataCoordinator` (atomic + `Notify`) to broadcast “meta advanced” to data shards.
+
+**Ordering requirement (covers “catch up exactly in order”):**
+
+Even though the pending buffer is keyed by `required_meta_index`, the drain must apply buffered commands in increasing **data log index order** per shard.
+
+- Raft delivers entries to a state machine in increasing log index order.
+- Buffering may temporarily “skip” provider side effects for an entry.
+- When draining later, the shard must preserve the original order of operations for correctness.
+
+Concretely, draining MUST behave as if it is replaying:
+
+1. Pick all buffered entries whose `required_meta_index <= current_meta_index`.
+2. Sort those entries by `log_index`.
+3. Apply them in that order.
+
+This ensures that within a shard the observed effect is identical to a perfect catch-up where Meta was always ahead.
+
+### 5) Persistence (crash safety)
+
+Buffered commands must survive process restarts.
+
+- Persist each buffered command into the shard’s RocksDB partition under a `pending:{shard}:{log_index}` key.
+- On shard startup, load pending entries back into memory and resume draining.
+- After successfully applying a buffered command, delete its persisted pending key.
+
+## Correctness Guarantees
+
+This design guarantees the following, including during rejoin/catch-up:
+
+1. **Meta-before-Data dependency barrier**
+    - A data command with `required_meta_index = N` will not execute provider side effects until the node’s local `Meta.last_applied_index() >= N`.
+    - This covers schema/table definitions, user existence/roles, storage configs, and job metadata because they all live in the unified `Meta` group.
+
+2. **Per-shard deterministic ordering**
+    - For each data shard, provider side effects are applied in the shard’s Raft log order (increasing data log index), even if entries were buffered.
+
+3. **Shard independence (user data may be in different shards)**
+    - Each `DataUserShard(k)` buffers and drains independently.
+    - The single watermark works across all shards because it references the same global `Meta` log index.
+
+4. **No “silent drop” on catch-up**
+    - If Meta is behind, the follower buffers and later drains; it does not fail the apply path due to missing providers.
+
+## Failure / Partial Replication Cases
+
+This section is intentionally about recovery behavior (still within this single approach).
+
+### Meta replication is slow, stalled, or temporarily unhealthy
+
+- Data shards will keep buffering commands whose `required_meta_index` is not yet satisfied.
+- The node should be treated as **not fully caught up** for serving reads that require up-to-date results.
+
+### Data replication is ahead of Meta (the original bug)
+
+- Safe: data commands are buffered until meta catches up.
+- Once meta advances, buffered commands drain in shard log order.
+
+### Meta never reaches the required index (replication “didn’t go well”)
+
+If a node cannot advance Meta to satisfy a pending command’s `required_meta_index` (e.g., persistent Raft membership/config issue, corruption, or the node is permanently partitioned):
+
+- The node will accumulate pending entries and remain in a **catching-up** state.
+- The correct behavior is to **not pretend the node is healthy**:
+  - It must not be elected leader for data shards where it can’t execute safely.
+  - It must not serve “fresh” reads from shards with unresolved pending buffers.
+- Operational recovery is to restore Meta replication health (snapshot install/rebuild the node / fix network) so `Meta.last_applied_index()` can progress.
+
+### Restart/crash while buffering
+
+- Safe if and only if pending entries are persisted in the shard’s Raft partition.
+- On restart, the shard loads pending entries and resumes draining when Meta advances.
+
+## Acceptance Criteria
+
+Implementation is considered correct when all of the following hold:
+
+1. **Rejoin ordering test (core)**
+    - In a 3-node cluster, isolate one follower.
+    - While isolated, execute `CREATE USER`, `CREATE TABLE`, then `INSERT` on the leader.
+    - Rejoin the follower.
+    - Expected: follower does not emit “provider not found” errors; the `INSERT` becomes visible on that node only after its local Meta has applied the required index.
+
+2. **Shard coverage**
+    - Repeat the above but target at least two users that hash to different `DataUserShard` values.
+    - Expected: each shard buffers/drains independently; both converge correctly.
+
+3. **Crash recovery**
+    - Force a follower restart while it has pending buffered entries.
+    - Expected: after restart, pending entries are reloaded and eventually drained once Meta catches up.
+
+## Migration / Rollout
+
+### Combine the meta groups
+
+Prefer snapshot-based migration (simpler than log interleaving):
+
+1. Stop the cluster (or perform a controlled upgrade window).
+2. Export current metadata state from the three groups (system tables/users/jobs) into a single logical snapshot.
+3. Bootstrap the new `Meta` group from that snapshot.
+4. Start nodes with only the new `Meta` group enabled; keep data groups as-is.
+
+### Backward compatibility during rollout
+
+- Data commands without a watermark must behave as `required_meta_index = 0` (always satisfied).
+- Gate the feature behind a config flag while rolling out.
+
+## Implementation Tasks
+
+### Phase 1: Merge MetaSystem + MetaUsers + MetaJobs
+
+- Introduce `GroupId::Meta`, delete/stop using the three old group IDs.
+- Add unified `MetaCommand` + `MetaResponse`.
+- Implement a `MetaStateMachine` that applies metadata through a combined `MetaApplier`.
+- Rewire `RaftManager`/`RaftExecutor` to route all metadata through the single `Meta` group.
+
+### Phase 2: Add `required_meta_index` to data commands
+
+- Extend both `UserDataCommand` and `SharedDataCommand` variants with `required_meta_index: u64`.
+- On leaders, stamp it using `Meta.last_applied_index()` at proposal time.
+
+### Phase 3: Buffering + draining on followers
+
+- Add `PendingBuffer` to all data shards.
+- Update data state machine apply logic to buffer when `required_meta_index > current_meta_index`.
+- Add drain-on-meta-advance via coordinator notifications.
+
+### Phase 4: Persistence + tests
+
+- Persist pending commands in RocksDB per shard.
+- Integration test: rejoin node where data log replays before meta log; Ensure buffered commands eventually apply.
+",1,1,User annotated selected excerpts; full-file review not confirmed.,0,1
+13,aed9c208ade94c66,ThinkInAIXYZ/deepchat,docs/issues/plugin-hub-single-list/spec.md,docs_embedded,"# Plugin Hub Single List
+
+## User Need
+
+The plugin hub should avoid a separate Added section and search field while the plugin catalog is small.
+
+## Goal
+
+Show one available plugin list, with enabled plugins first, clear action labels, and highlighted enabled state.
+
+## Acceptance Criteria
+
+- The standalone Added section is removed.
+- The search input is removed.
+- Enabled plugins sort before disabled plugins.
+- Enabled plugin action button says `管理`.
+- Disabled plugin action button says `添加`.
+- Enabled status badges use a highlighted color.
+- Completed SDD folders keep only `spec.md`.
+
+## UI Sketch
+
+Before:
+
+```text
+[Search plugins] [Refresh]
+
+已添加
+[CUA icon]
+
+可用插件
+[CUA] [管理] [已启用]
+[Telegram] [管理] [未启用]
+```
+
+After:
+
+```text
+插件                                      [Refresh]
+
+可用插件
+[CUA]      [管理] [已启用 highlighted]
+[Telegram] [添加] [已停用]
+```
+
+## Constraints
+
+- Keep the change renderer-only.
+- Do not add new plugin category support.
+
+## Non-Goals
+
+- Redesigning plugin cards.
+- Adding search back behind a feature flag.
+
+## Open Questions
+
+- None.
+",1,1,User annotated selected excerpts; full-file review not confirmed.,0,1
+14,18d3f6a4be95e2e5,GetKlai/klai,.moai/specs/SPEC-TI-002-FOLLOWUP-001/spec.md,moai,"# SPEC-TI-002-FOLLOWUP-001 — Fix connector sync_engine + scheduler RLS wiring
+
+**Predecessor:** `SPEC-TI-002-RLS-CONNECTOR` (PR #375, merged 2026-05-06)
+**Adversarial audit:** PR #381 (`feature/SPEC-TI-010B-REDIS`, closed) — wiring gap found in connector background paths.
+**Pitfall:** `asyncpg-pool-guc-not-shared` (HIGH) — same class, SQLAlchemy variant: a fresh session from `session_maker()` has no `app.current_org_id` GUC.
+**Priority:** MEDIUM (latent on prod — `klai` superuser bypasses RLS today; activates the moment SPEC-TI-011 lands per-service roles)
+**Status:** Ready
+
+## Goal
+
+Close the wiring gap left by SPEC-TI-002 in two connector background
+modules. `sync_engine.py` and `scheduler.py` currently open SQLAlchemy
+sessions via raw `async with self._session_maker() as session` blocks
+that never go through `set_tenant`, `tenant_scoped_session`, or
+`cross_org_session`. After SPEC-TI-002's `FORCE ROW LEVEL SECURITY` is
+applied AND SPEC-TI-011 migrates klai-connector off the superuser DSN,
+every background sync raises 42501. The reference correct pattern
+already lives in `app/services/sync_run_reaper.py` and
+`app/services/sync_run_resolver.py` — replicate it on the five
+remaining sites.
+
+## Acceptance criteria
+
+- **AC-1** Every `async with self._session_maker() as session` in
+  `klai-connector/app/services/sync_engine.py` is replaced with
+  either `tenant_scoped_session(org_id)` (when org is known) or
+  `cross_org_session()` (when the path deliberately spans orgs). Each
+  replacement carries an inline comment documenting the choice.
+
+- **AC-2** Every `async with session_maker() as session` /
+  `async with db_session_maker() as session` in
+  `klai-connector/app/services/scheduler.py` is replaced with the
+  same helpers. The `start()` sweep over all connectors uses
+  `cross_org_session()` (deliberate cross-org); `_trigger_sync` first
+  resolves `Connector.org_id` and then opens
+  `tenant_scoped_session(org_id)` for the `SyncRun` INSERT.
+
+- **AC-3** `_execute_sync` (sync_engine.py:196) uses
+  `tenant_scoped_session(portal_config.zitadel_org_id)`. The web
+  crawler delegation branch (line 538) does the same.
+
+- **AC-4** `_fail_sync_run` (sync_engine.py:725) is updated to either
+  (a) accept `org_id` from its callers and use
+  `tenant_scoped_session(org_id)`, OR (b) use `cross_org_session()`
+  with a docstring explaining why a failed-run UPDATE may be applied
+  cross-org (typical: failure path may run when portal_config lookup
+  itself failed). Whichever option is chosen MUST be documented at the
+  call site.
+
+- **AC-5** A new regression test
+  `klai-connector/tests/services/test_rls_wiring.py` mocks
+  `session_maker()` to return a session whose underlying connection
+  raises `InsufficientPrivilegeError` unless
+  `app.current_org_id` is set on it. The test exercises every
+  sync_engine + scheduler entry point that issues DML and asserts no
+  42501 escapes.
+
+- **AC-6** Existing `tests/services/test_sync_engine_*.py` are extended
+  to assert the GUC is set BEFORE any DML on `connector.sync_runs` /
+  `connector.connectors` runs. Existing green tests stay green.
+
+- **AC-7** This SPEC depends on SPEC-TI-011 (per-service DB roles)
+  landing before the wiring fix can be VERIFIED on prod. Until then,
+  klai-superuser bypasses RLS and there is no observable failure to
+  alert on.
+
+## Background
+
+Audit on origin/main found five offending call sites — all in the
+connector's background sync path:
+
+| File | Line | Function | Action |
+|---|---|---|---|
+| `app/services/sync_engine.py` | 196 | `_execute_sync` (`session.get(SyncRun, …)`) | `tenant_scoped_session(portal_config.zitadel_org_id)` |
+| `app/services/sync_engine.py` | 538 | web crawler delegation path | `tenant_scoped_session(portal_config.zitadel_org_id)` |
+| `app/services/sync_engine.py` | 725 | `_fail_sync_run` (UPDATE SyncRun) | `cross_org_session()` OR plumb org_id (AC-4) |
+| `app/services/scheduler.py` | 45 | `start()` (SELECT all connectors) | `cross_org_session()` (deliberate cross-org sweep) |
+| `app/services/scheduler.py` | 104 | `_trigger_sync` (INSERT SyncRun) | resolve org → `tenant_scoped_session(org_id)` |
+
+The reference pattern already exists in this service:
+`app/services/sync_run_reaper.py` and
+`app/services/sync_run_resolver.py` use `cross_org_session()` and
+`tenant_scoped_session()` correctly.
+
+## Operator step (after merge + SPEC-TI-011)
+
+```bash
+# After SPEC-TI-011 migrates klai-connector to a non-superuser role,
+# tail VictoriaLogs for one full sync cycle and verify zero 42501s:
+#   service:klai-connector AND (level:error OR error_code:42501)
+```
+
+No DDL, no migration. Pure code refactor; revert is `git revert <sha>`.
+
+## Out of scope
+
+- Refactoring SQLAlchemy models or renaming `session_maker`.
+- Knowledge-ingest pg_store wiring — separate SPEC:
+  `SPEC-TI-003-FOLLOWUP-001`.
+- Scribe `app/core/database.py` helper infra — separate SPEC:
+  `SPEC-TI-010A-FOLLOWUP-001`.
+- Migrating services off the `klai` superuser DSN — separate SPEC:
+  `SPEC-TI-011-PER-SERVICE-DB-ROLES`.
+- The B-2 / B-5 / B-9 / B-10 Redis fixes from PR #381 — separate SPEC:
+  `SPEC-TI-010B-FOLLOWUP-001`.
+",1,1,User reviewed full specification and confirmed these labels.,0,1
+15,0fee314104e20f1f,epam/ai-dial-admin-frontend,openspec/changes/archive/2026-04-10-fix-auth-toolset-validation/specs/oauth-client-validation/spec.md,openspec,"## Capability: OAuth Client Validation
+
+### Summary
+
+Validates that Client ID and Client Secret fields in OAuth authentication toolsets are not empty, preventing users from saving toolsets with missing required credentials.
+
+### User-Facing Behavior
+
+**When user opens OAuth toolset:**
+1. If Client ID or Client Secret is empty, validation error shows immediately
+2. Error message: ""This field is required""
+3. Save button is disabled
+4. User must fill in both fields to enable save
+
+**When user clears a required field:**
+1. Field border turns red
+2. Error message displays below field
+3. Save button immediately becomes disabled
+4. Typing in field clears error when no longer empty
+
+**When user is already logged in:**
+1. Auth settings are locked (display-only mode)
+2. Alert shows: ""Auth settings are locked because you are signed in""
+3. Validation errors still display (for visibility)
+4. Save button remains enabled (auth settings cannot be modified anyway)
+
+### Technical Behavior
+
+**Validation flow:**
+
+```
+User opens toolset with OAuth auth
+  ↓
+ClientIdControl renders
+  ↓
+useEffect: validate(clientId)
+  ↓
+If empty:
+  - setError({ type: EMPTY, text: ""This field is required"" })
+  - dispatch({ field: 'authSettings.clientId', isValid: false })
+  ↓
+SaveValidationContext.isValid = false
+  ↓
+SimpleButtonsWrapper.isDisableSave = true
+  ↓
+Save button disabled
+```
+
+**Field names in validation context:**
+- `authSettings.clientId`
+- `authSettings.clientSecret`
+
+**Validation logic:**
+```typescript
+if (!value || value.trim().length === 0) {
+  return { type: ErrorType.EMPTY, text: ""This field is required"" };
+}
+return null;
+```
+
+### Acceptance Criteria
+
+- [ ] Emptying Client ID field shows ""This field is required"" error
+- [ ] Emptying Client Secret field shows ""This field is required"" error
+- [ ] Save button is disabled when Client ID is empty
+- [ ] Save button is disabled when Client Secret is empty
+- [ ] Save button is enabled when both fields are filled
+- [ ] Validation runs on component mount (handles existing empty values)
+- [ ] Validation runs on field change (handles user clearing values)
+- [ ] When logged in, validation errors display but don't block save
+- [ ] Leading whitespace is trimmed from input values
+- [ ] Error clears when user types a non-empty value
+
+### Edge Cases
+
+**Already logged in:**
+Auth settings are locked. Validation still runs for UI feedback, but doesn't dispatch to SaveValidationContext (won't affect save button state).
+
+**Switching auth types:**
+When switching from OAuth to API Key and back to OAuth, Client ID/Secret might be undefined. Validation treats undefined the same as empty string.
+
+**JSON editor mode:**
+JSON editor bypasses form validation. Save button is enabled regardless of field values when in JSON mode.
+
+**Existing invalid data:**
+Opening a toolset with pre-existing empty Client ID/Secret will show validation errors immediately. This is correct behavior—users must fix the data before saving.
+
+### Dependencies
+
+- Requires SaveValidationContext to exist and be provided by parent
+- Requires SimpleButtonsWrapper to check `isValid` state
+- Requires `ErrorI18nKey.RequiredField` i18n key
+- Requires `ErrorType.EMPTY` error type
+
+### Testing Strategy
+
+**Unit tests** (`toolset-auth-error.spec.ts`):
+- Empty string returns EMPTY error
+- Whitespace-only string returns EMPTY error
+- Valid value returns null
+- Undefined returns EMPTY error
+
+**Component tests** (`ClientIdControl.spec.ts`, `ClientSecretControl.spec.ts`):
+- Renders with label and required indicator
+- Shows error when value is empty
+- Calls onChange with trimmed value
+- Dispatches validation state to context
+- Validates on mount with initial value
+- Skips dispatch when isLoggedIn=true
+
+**Integration test** (`OAuthSection.spec.tsx`):
+- Save button disabled when Client ID empty
+- Save button disabled when Client Secret empty
+- Save button enabled when both filled
+- Clearing value shows error and disables save
+- Logged-in state doesn't dispatch validation
+",1,1,User annotated selected excerpts; full-file review not confirmed.,0,1
+16,f3c04a0f15648951,ThinkInAIXYZ/deepchat,docs/issues/minimax-model-matching/spec.md,docs_embedded,"# MiniMax model matching and thinking
+
+## Problem
+
+MiniMax provider models with mixed-case IDs such as `MiniMax-M3` and `MiniMax-M2.5` can miss
+provider DB-derived configuration because model config lookup lowercases the requested model ID but
+compares it with the raw DB model ID.
+
+MiniMax-M3 also requires explicit Anthropic-compatible `thinking: { type: ""adaptive"" }` to emit
+thinking blocks. Current Anthropic-compatible provider options only send `thinking` for official
+Anthropic adaptive reasoning or budget-based thinking.
+
+## Acceptance Criteria
+
+- Provider DB model lookup matches model IDs case-insensitively while keeping provider matching
+  strict.
+- MiniMax mixed-case model IDs inherit provider DB context, output, multimodal, tool-call, and
+  reasoning defaults.
+- MiniMax-M3 defaults to interleaved thinking compatibility even if the provider DB source has not
+  caught up.
+- MiniMax-M3 sends Anthropic-compatible adaptive thinking when reasoning is enabled.
+- Reasoning-disabled MiniMax-M3 requests do not send adaptive thinking.
+
+## Non-goals
+
+- Do not route MiniMax through Anthropic provider capability semantics.
+- Do not change Claude or generic Anthropic proxy behavior.
+",1,1,User annotated selected excerpts; full-file review not confirmed.,0,1
+17,2388d6082ba2f0f6,anton-abyzov/specweave-umb,.specweave/increments/_archive/0094-unit-test-alignment/spec.md,specweave,"---
+increment: 0094-unit-test-alignment
+status: completed
+---
+
+# Increment 0094: Unit Test Alignment
+
+## Problem Statement
+
+263 unit tests are failing due to:
+1. **Missing fs-native exports** - `mkdtemp`/`mkdtempSync` not exported
+2. **Duplicate imports** - Test files have duplicate vitest imports
+3. **fs-extra usage** - Tests still import forbidden `fs-extra` package
+4. **Mock pattern issues** - Incorrect vitest mock setup
+5. **Template changes** - Template content changed but tests not updated
+6. **Logic changes** - Various implementation changes not reflected in tests
+
+## Scope
+
+Fix failing unit tests to match current implementation.
+
+## Acceptance Criteria
+
+- [x] **AC-001**: All `mkdtemp`/`mkdtempSync` errors resolved
+- [x] **AC-002**: All duplicate import errors resolved
+- [x] **AC-003**: All fs-extra imports replaced with fs-native
+- [x] **AC-004**: All mock pattern issues fixed
+- [x] **AC-005**: Template validation tests updated
+- [x] **AC-006**: Logic-based test failures fixed (67% reduction)
+- [x] **AC-007**: `npm run test:unit` passes with 0 failures (189 test files, 3455 tests)
+",1,1,User annotated selected excerpts; full-file review not confirmed.,0,1
+18,a8fb86da24310a19,ThinkInAIXYZ/deepchat,docs/issues/settings-window-overflow/spec.md,docs_embedded,"# Settings Window Overflow - Spec
+
+## Problem
+
+Settings can be resized below the width assumed by several fixed-width rows. The window state persists user size, but `createSettingsWindow` sets no minimum size. A narrow Settings window can squeeze the fixed `w-60` sidebar plus rows that combine `min-w-[220px]` labels and `w-[320px]` controls.
+
+## Goal
+
+Prevent Settings content from overflowing horizontally at the smallest supported Settings window size.
+
+## Evidence
+
+- `src/main/presenter/windowPresenter/index.ts` creates the Settings `BrowserWindow` with default size only.
+- `src/renderer/settings/App.vue` uses a fixed `w-60` sidebar.
+- `src/renderer/settings/components/common/DefaultModelSettingsSection.vue` and `ProxySettingsSection.vue` use fixed 220px labels plus 320px controls.
+- `src/renderer/settings/components/MemoryConfigPanel.vue` already shows the preferred responsive control pattern: `w-full min-w-0 ... md:w-[320px]`.
+
+## Acceptance Criteria
+
+1. A Settings window cannot be resized or restored narrower than the width required by current fixed rows.
+2. At the minimum width, Settings pages do not show horizontal document overflow.
+3. No new user-facing strings are introduced.
+4. Existing Settings window state restore behavior still works for valid saved sizes.
+
+## Non-Goals
+
+- Do not redesign Settings layout.
+- Do not rewrite every Settings row in this pass.
+- Do not change main-window Plugins pages.
+
+",1,1,User annotated selected excerpts; full-file review not confirmed.,0,1
+19,d1ab36f6ca0744a3,ThinkInAIXYZ/deepchat,docs/issues/build-action-platform-failures/spec.md,docs_embedded,"# Build Action Platform Failures Spec
+
+## Status
+
+Resolved; retained as a build-workflow regression record.
+
+## Goal
+
+Restore the manual Build Application workflow for the current CUA cross-platform branch so the
+Windows arm64 and Linux x64 jobs can produce packaged artifacts for maintainer verification.
+
+## Background
+
+GitHub Actions run `27634409921` failed on two jobs:
+
+- `build-windows(arm64)` crashed during `scripts/fetch-acp-registry.mjs` before `pnpm run build`
+  produced `out/main/index.js`; the PowerShell multi-line step then continued into packaging and
+  reported a secondary missing-entry asar error.
+- `build-linux (x64)` staged the CUA runtime but failed the executable smoke check because the
+  upstream Linux binary requires `GLIBC_2.39`, while the Ubuntu 22.04 runner provides an older
+  loader.
+- The follow-up run `27636722380` passed Windows x64, Windows arm64, and Linux x64, then failed
+  `build-mac (arm64)` during `vue-tsgo` because `vuedraggable` module typing was not resolved on
+  that runner.
+
+## Acceptance Criteria
+
+- Windows arm64 build steps stop at the first failing command and surface the real failure.
+- `scripts/fetch-acp-registry.mjs` avoids the Windows arm64 registry-fetch crash path while still
+  refreshing the registry and cached icons.
+- Linux x64 CUA runtime staging still validates checksum, archive layout, executable presence, and
+  permissions.
+- Linux x64 CUA runtime smoke checks run when the host loader can execute the binary and skip only
+  for a detected glibc loader-version mismatch.
+- macOS arm64 typecheck resolves `vuedraggable` for the existing draggable list components.
+- The Build Application workflow can be pushed again for maintainer validation.
+
+## Non-Goals
+
+- Change the pinned CUA upstream release.
+- Change the packaged Linux runner baseline.
+- Redesign ACP registry runtime loading.
+",1,1,User annotated selected excerpts; full-file review not confirmed.,0,1
+20,69d93ac1f1f866fa,GetKlai/klai,.moai/specs/SPEC-TI-011-PER-SERVICE-DB-ROLES/spec.md,moai,"# SPEC-TI-011 — Per-service Postgres roles so RLS actually fires
+
+**Audit ref:** Discovered 2026-05-06 during SPEC-TI-003 incident response
+**Priority:** HIGH (the entire RLS-rollout audit is cosmetic on prod until this lands)
+**Status:** Ready
+
+## Goal
+
+Move every klai service that today connects to Postgres as the `klai`
+superuser to a dedicated **non-superuser, non-`bypassrls`** role. PostgreSQL
+superusers always bypass RLS, regardless of `FORCE`. Today only `portal-api`
+connects as a non-superuser (`portal_api`); the RLS policies added by
+SPEC-TI-002 (connector), SPEC-TI-003 (knowledge), SPEC-TI-005 (portal
+hygiene), SPEC-TI-010A (scribe) all exist in `pg_policies` but are never
+evaluated for the services that own that data.
+
+Confirmed on prod 2026-05-06:
+
+```
+postgres=> SELECT rolname, rolsuper, rolbypassrls FROM pg_roles
+            WHERE rolname IN ('klai','portal_api');
+  rolname   | rolsuper | rolbypassrls
+------------+----------+--------------
+ klai       | t        | t
+ portal_api | f        | f
+```
+
+## Acceptance criteria
+
+- **AC-1** Four new roles exist on the postgres instance, each with
+  `LOGIN`, `NOSUPERUSER`, `NOBYPASSRLS`, and a per-role password:
+  - `connector_api`
+  - `knowledge_ingest`
+  - `retrieval_api`
+  - `scribe_api`
+
+- **AC-2** Each role has the minimum privileges needed for its service
+  to function:
+  - `USAGE` on its primary schema (e.g. `connector_api` on `connector`)
+  - `CRUD` (`SELECT, INSERT, UPDATE, DELETE`) on every table in that
+    schema
+  - `EXECUTE` on every RLS helper function in `public` and the schema
+  - `USAGE, SELECT, UPDATE` on every sequence in the schema
+  - No `CREATE` on the schema (alembic migrations continue to run as
+    `klai` — see operator step)
+
+- **AC-3** SOPS contains four new env vars, one per service:
+  - `CONNECTOR_POSTGRES_DSN` (used by klai-connector)
+  - `KNOWLEDGE_INGEST_POSTGRES_DSN` (used by knowledge-ingest)
+  - `RETRIEVAL_API_POSTGRES_DSN` (used by retrieval-api)
+  - `SCRIBE_API_POSTGRES_DSN` (used by scribe-api)
+
+  Each DSN uses its dedicated role + per-role password.
+
+- **AC-4** `deploy/docker-compose.yml` passes the right DSN to each
+  service via the `environment:` block. The legacy `POSTGRES_DSN`
+  fallback (which uses `klai` superuser) is removed from these four
+  services.
+
+- **AC-5** Each service's pydantic config picks up the new DSN env var.
+  Backward compatibility: if a service-specific DSN is unset, the
+  service refuses to start with a fail-loud `ValidationError`. Do NOT
+  silently fall back to the klai superuser DSN.
+
+- **AC-6** Each service's lifespan logs the active DB role at startup
+  and warns if `current_user` resolves to a superuser:
+
+  ```python
+  row = await conn.fetchrow(""SELECT current_user, rolsuper, rolbypassrls ""
+                             ""FROM pg_roles WHERE rolname = current_user"")
+  if row[""rolsuper""] or row[""rolbypassrls""]:
+      logger.error(""RLS bypass detected: connected as %s (super=%s, bypass=%s) — ""
+                   ""tenant isolation is INACTIVE"", row[0], row[1], row[2])
+  ```
+
+- **AC-7** Smoke test (CI): `tests/test_db_role_no_rls_bypass.py` per
+  service connects with the dedicated DSN and asserts:
+  - `current_user` is the expected role (not `klai`)
+  - `rolsuper = false AND rolbypassrls = false`
+  - A query without GUC against an RLS-protected table returns 0 rows
+    (where today as klai it returns all rows)
+
+- **AC-8** This SPEC depends on the wiring SPECs landing FIRST so the
+  switch to the non-super role does not immediately produce 42501
+  storms:
+  - `SPEC-TI-003-FOLLOWUP-001` (knowledge-ingest pg_store wiring)
+  - `SPEC-TI-002-FOLLOWUP-001` (connector sync_engine + scheduler)
+  - `SPEC-TI-010A-FOLLOWUP-001` (scribe `set_tenant` infrastructure)
+
+## Implementation skeleton
+
+### Role-creation SQL (operator-applied as klai)
+
+```sql
+-- per service, with passwords from SOPS
+CREATE ROLE connector_api WITH LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD :pw_connector;
+CREATE ROLE knowledge_ingest WITH LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD :pw_knowledge;
+CREATE ROLE retrieval_api WITH LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD :pw_retrieval;
+CREATE ROLE scribe_api WITH LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD :pw_scribe;
+
+-- per service, per schema
+GRANT USAGE ON SCHEMA connector TO connector_api;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA connector TO connector_api;
+GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA connector TO connector_api;
+ALTER DEFAULT PRIVILEGES IN SCHEMA connector
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO connector_api;
+ALTER DEFAULT PRIVILEGES IN SCHEMA connector
+    GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO connector_api;
+GRANT EXECUTE ON FUNCTION public._rls_current_org_text() TO connector_api;
+-- (similar block per service+schema)
+```
+
+### Operator step
+
+1. Generate four passwords (secret generator / `openssl rand`)
+2. SOPS edit: add the four DSN env vars
+3. Run the role-creation SQL on prod as klai
+4. Push compose change + deploy
+5. Verify: each service logs `current_user = <its-role>` at startup,
+   no superuser warning, no 42501 spike in VictoriaLogs
+
+## Rollback
+
+```sql
+-- per service
+DROP ROLE IF EXISTS connector_api;
+-- compose change reverts the DSN env var to fall back to klai-DSN
+```
+
+If a service fails fast on startup (AC-5), revert SOPS to remove the
+service-specific DSN. The service then needs the legacy klai DSN to be
+restored (or its config code reverted to fall back). Test in staging
+first.
+
+## Why this matters
+
+Today every klai service that touches an RLS-protected table runs as
+the `klai` superuser. A bug in the application layer that drops an
+`org_id` filter would silently leak across tenants — RLS does NOT
+catch it because superuser bypasses every policy. SPEC-TI-002 and
+SPEC-TI-003 added policies but did not deliver the protection they
+promised. This SPEC closes that gap.
+
+Concrete proof on prod:
+
+```
+postgres=> SET ROLE klai;
+SET
+postgres=> SET app.current_org_id = '';
+SET
+postgres=> ALTER TABLE knowledge.artifacts FORCE ROW LEVEL SECURITY;
+postgres=> SELECT COUNT(*) FROM knowledge.artifacts;  -- 1026 rows visible
+```
+
+After this SPEC, the same query as `knowledge_ingest` would either
+raise 42501 (helper variant) or return 0 rows (NULLIF variant) — RLS
+actually fires.
+",1,1,User annotated selected excerpts; full-file review not confirmed.,0,1
